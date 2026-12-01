@@ -1,51 +1,162 @@
-<!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live GPS & Destination Map</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,Arial,sans-serif;background:#f6f7f9;color:#182432}
-#mapframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#e5e8eb}
-.top{position:fixed;z-index:2;top:10px;left:10px;right:10px;display:flex;gap:7px}
-select,button,input{font:inherit;border:0;border-radius:12px;padding:11px 12px;background:#fff;box-shadow:0 2px 12px #0002}
-select{flex:1;min-width:0}button{background:#1769d2;color:#fff;font-weight:700;cursor:pointer}
-.bottom{position:fixed;z-index:2;left:10px;right:10px;bottom:10px;background:white;border-radius:16px;padding:12px;box-shadow:0 3px 18px #0002}
-.labels{display:flex;gap:7px}.box{background:#f1f4f7;border-radius:10px;padding:8px;flex:1;min-width:0;font-size:12px}.box b{font-size:10px;color:#718093;display:block}.box span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
-.info{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#536273}.info strong{color:#172433;font-size:15px}
-.search{display:flex;gap:7px;margin-top:8px}.search input{flex:1;min-width:0;box-shadow:none;border:1px solid #e0e6ec}
-.actions{display:flex;gap:7px;margin-top:7px}.actions button{flex:1}
-.hint{font-size:10px;color:#7c8996;margin:7px 0 0}
-#suggestions{position:fixed;z-index:5;left:10px;right:10px;bottom:205px;background:#fff;border-radius:12px;box-shadow:0 3px 18px #0002;overflow:hidden;display:none;max-height:38vh;overflow-y:auto}
-.suggest{padding:12px;border-bottom:1px solid #edf0f3;font-size:13px;cursor:pointer}
-@media(min-width:720px){.bottom{max-width:460px}.top{max-width:460px}#suggestions{max-width:460px}}
-</style></head><body>
-<iframe id="mapframe" title="OpenStreetMap map" loading="eager" src="https://www.openstreetmap.org/export/embed.html?bbox=88.09%2C25.59%2C88.15%2C25.65&layer=mapnik"></iframe>
-<div class="top"><button id="gps">◎ আমার GPS</button><button id="mapHome" style="background:#fff;color:#1769d2">ম্যাপ</button></div>
-<div id="suggestions"></div>
-<div class="bottom">
-<div class="labels"><div class="box"><b>START · আপনার অবস্থান</b><span id="startText">GPS নিলে ঠিকানা দেখাবে</span></div><div class="box"><b>DESTINATION · গন্তব্য</b><span id="destText">গন্তব্য সার্চ করুন</span></div></div>
-<div class="info"><span id="status">GPS চালু করুন, তারপর গন্তব্য সার্চ করুন</span><strong id="distance">—</strong></div>
-<div class="search"><input id="q" placeholder="যেখানে যেতে চান — গ্রামের/এলাকার নাম"><button id="searchBtn">সার্চ</button></div>
-<div class="actions"><button id="routeBtn" disabled>রাস্তার রুট দেখুন</button><button id="clearBtn" style="background:#edf2f7;color:#34465a">রিসেট</button></div>
-<p class="hint">GPS দিলে বর্তমান ঠিকানা বসবে। গন্তব্য সার্চ করে নির্বাচন করুন। রুট বাটন OpenStreetMap-এ রাস্তার নির্দেশনা খুলবে।</p></div>
-<script>
-(()=> {
- const $=id=>document.getElementById(id);
- let start=null,dest=null,startName='',destName='';
- function setMapAt(p,zoom=16,mark=true){
-   const delta=zoom>=15?.008:zoom>=13?.025:.06;
-   let bbox=[p[1]-delta,p[0]-delta,p[1]+delta,p[0]+delta].map(x=>x.toFixed(6)).join('%2C');
-   const marker=mark?'&marker='+p[0].toFixed(6)+'%2C'+p[1].toFixed(6):'';
-   $('mapframe').src='https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik'+marker;
- }
- async function reverse(p){try{let r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+p[0]+'&lon='+p[1]+'&accept-language=bn,en');let j=await r.json();return j.name||j.display_name.split(',').slice(0,4).join(', ')}catch{return 'GPS অবস্থান (ঠিকানা পাওয়া যায়নি)'}}
- function updateLabels(){$('startText').textContent=startName||'GPS নিন';$('destText').textContent=destName||'গন্তব্য সার্চ করুন';$('routeBtn').disabled=!(start&&dest)}
- $('gps').onclick=()=>{if(!navigator.geolocation){alert('GPS এই ব্রাউজারে নেই');return}$('status').textContent='GPS লোকেশন নেওয়া হচ্ছে…';navigator.geolocation.getCurrentPosition(async pos=>{start=[pos.coords.latitude,pos.coords.longitude];startName=await reverse(start);$('status').textContent='আপনার বর্তমান লোকেশন সেট হয়েছে';setMapAt(start,16,true);updateLabels();if(dest){setMapAt(midpoint(start,dest),12,false);calcRoute()}},err=>{$('status').textContent='GPS পাওয়া যায়নি';alert('GPS permission দিন এবং লোকেশন চালু রাখুন')},{enableHighAccuracy:true,timeout:20000,maximumAge:5000})};
- async function searchPlaces(q){$('status').textContent='ঠিকানা সার্চ হচ্ছে…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=bn,en&q='+encodeURIComponent(q);let r=await fetch(url);let results=await r.json();const box=$('suggestions');box.innerHTML='';if(!results.length){box.style.display='block';box.innerHTML='<div class="suggest">কোনো ঠিকানা পাওয়া যায়নি। গ্রাম + জেলা + রাজ্য লিখে চেষ্টা করুন।</div>';return}results.forEach(item=>{const div=document.createElement('div');div.className='suggest';div.textContent=item.display_name;div.onclick=()=>{dest=[+item.lat,+item.lon];destName=item.name||item.display_name.split(',')[0];box.style.display='none';$('status').textContent='গন্তব্য সেট হয়েছে';setMapAt(dest,16,true);updateLabels();if(start){setMapAt(midpoint(start,dest),12,false);calcRoute()} };box.appendChild(div)});box.style.display='block'}catch(e){$('status').textContent='সার্চ সার্ভার সাড়া দিচ্ছে না';alert('ইন্টারনেট সংযোগ চেক করুন, অথবা ঠিকানা আবার চেষ্টা করুন')}}
- function midpoint(a,b){return[(a[0]+b[0])/2,(a[1]+b[1])/2]}
- async function calcRoute(){if(!start||!dest){$('distance').textContent='—';return} $('status').textContent='রাস্তার দূরত্ব হিসাব হচ্ছে…';try{const u='https://router.project-osrm.org/route/v1/driving/'+start[1]+','+start[0]+';'+dest[1]+','+dest[0]+'?overview=false';const r=await fetch(u);const j=await r.json();if(!j.routes?.length)throw 0;const rr=j.routes[0];$('distance').textContent=(rr.distance/1000).toFixed(1)+' km · '+Math.max(1,Math.round(rr.duration/60))+' min';$('status').textContent='রুট হিসাব সম্পন্ন — Route বাটনে খুলুন'}catch{$('distance').textContent='';$('status').textContent='রুট হিসাব পাওয়া যায়নি — Route বাটন চেষ্টা করুন'}}
- $('searchBtn').onclick=()=>searchPlaces($('q').value.trim());$('q').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlaces($('q').value.trim())});
- $('routeBtn').onclick=()=>{if(!start||!dest)return;const u='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+start[0]+','+start[1]+';'+dest[0]+','+dest[1];window.open(u,'_blank')};
- $('clearBtn').onclick=()=>{start=dest=null;startName=destName='';$('q').value='';$('suggestions').style.display='none';$('status').textContent='GPS চালু করুন, তারপর গন্তব্য সার্চ করুন';$('distance').textContent='—';updateLabels();$('mapframe').src='https://www.openstreetmap.org/export/embed.html?bbox=88.09%2C25.59%2C88.15%2C25.65&layer=mapnik'};
- $('mapHome').onclick=()=>setMapAt(start||dest||[25.62,88.122],14,false);
- updateLabels();
-})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>আমার নিজস্ব ইন্ডিয়া ম্যাপ</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0a1128;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    header {
+      height: 56px;
+      padding: 0 18px;
+      background: linear-gradient(90deg, #0f172a, #1e293b);
+      border-bottom: 2px solid #f59e0b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fbbf24;
+      letter-spacing: 0.3px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+
+    #map {
+      width: 100%;
+      height: calc(100vh - 56px);
+      background: #0b132b;
+    }
+
+    /* কাস্টম ম্যাপ কালার থিম (Royal Midnight & Teal Glow) */
+    .custom-india-tiles {
+      filter: invert(92%) hue-rotate(185deg) brightness(96%) contrast(105%) saturate(130%);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+    }
+    .leaflet-popup-tip { background: #1e293b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ভারত ম্যাপ (India Explorer)</h1>
+    <div class="controls">
+      <button onclick="resetIndiaView()">পুরো ভারত দেখুন</button>
+      <button class="secondary" onclick="locateUser()">আমার লোকেশন</button>
+    </div>
+  </header>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ভারতের ভৌগোলিক সীমানা (দক্ষিণ-পশ্চিম থেকে উত্তর-পূর্ব)
+    const indiaBounds = L.latLngBounds(
+      L.latLng(6.5, 68.0),   // কন্যাকুমারী ও আরব সাগর প্রান্ত
+      L.latLng(37.2, 97.5)   // লাদাখ ও অরুণাচল প্রান্ত
+    );
+
+    // ম্যাপ তৈরি এবং ভারতের সীমানার ভেতরে লক করা
+    const map = L.map('map', {
+      center: [22.3511, 78.6677], // ভারতের কেন্দ্রবিন্দু
+      zoom: 5,
+      minZoom: 5,                 // এর চেয়ে ছোট করে পুরো পৃথিবী দেখা যাবে না
+      maxZoom: 19,                // একদম অলিগলি ও রাস্তা পর্যন্ত জুম করা যাবে
+      maxBounds: indiaBounds,     // ভারতের বাইরে ম্যাপ সরানো যাবে না
+      maxBoundsViscosity: 1.0     // সীমানায় গেলে শক্তভাবে আটকে রাখবে
+    });
+
+    // রাস্তার ও এলাকার নিখুঁত ডিটেইলসহ ম্যাপ লেয়ার ও কাস্টম কালার ক্লাস
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      className: 'custom-india-tiles',
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // ভারতের কিছু প্রধান শহরের পিন (আপনি চাইলে আরও যোগ বা পরিবর্তন করতে পারবেন)
+    const majorCities = [
+      { name: 'নয়াদিল্লি (রাজধানী)', coords: [28.6139, 77.2090], info: 'ভারতের রাজধানী শহর' },
+      { name: 'কলকাতা', coords: [22.5726, 88.3639], info: 'পশ্চিমবঙ্গের রাজধানী' },
+      { name: 'মুম্বাই', coords: [19.0760, 72.8777], info: 'মহারাষ্ট্র ও বাণিজ্যিক রাজধানী' },
+      { name: 'বেঙ্গালুরু', coords: [12.9716, 77.5946], info: 'কর্ণাটক ও আইটি হাব' },
+      { name: 'চেন্নাই', coords: [13.0827, 80.2707], info: 'তামিলনাড়ুর রাজধানী' }
+    ];
+
+    majorCities.forEach((city) => {
+      L.marker(city.coords)
+        .addTo(map)
+        .bindPopup(`<strong>${city.name}</strong><br><small>${city.info}</small>`);
+    });
+
+    // পুরো ভারতের ভিউতে ফিরে যাওয়ার ফাংশন
+    function resetIndiaView() {
+      map.fitBounds(indiaBounds);
+    }
+
+    // ব্যবহারকারীর বর্তমান লোকেশন দেখানোর ফাংশন
+    function locateUser() {
+      if (!navigator.geolocation) {
+        alert('আপনার ব্রাউজারে লোকেশন সাপোর্ট নেই।');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          if (indiaBounds.contains([lat, lng])) {
+            map.setView([lat, lng], 15);
+            L.popup()
+              .setLatLng([lat, lng])
+              .setContent('<strong>আপনি এখন এখানে আছেন</strong>')
+              .openOn(map);
+          } else {
+            alert('আপনার লোকেশন ভারতের সীমানার বাইরে দেখাচ্ছে।');
+          }
+        },
+        () => alert('লোকেশন পারমিশন পাওয়া যায়নি।')
+      );
+    }
+
+    // ম্যাপের যেকোনো জায়গায় ক্লিক করলে সেই জায়গার কোঅর্ডিনেট দেখাবে
+    map.on('click', (e) => {
+      const lat = e.latlng.lat.toFixed(5);
+      const lng = e.latlng.lng.toFixed(5);
+      L.popup()
+        .setLatLng(e.latlng)
+        .setContent(`<strong>নির্বাচিত স্থান</strong><br>Lat: ${lat}, Lng: ${lng}`)
+        .openOn(map);
+    });
+  </script>
+</body>
+</html>
