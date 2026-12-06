@@ -2,12 +2,12 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RK Foodie - লোকেশন পিকার ও নেভিগেশন</title>
-  
+
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  
+
   <style>
     * {
       box-sizing: border-box;
@@ -17,12 +17,12 @@
     }
 
     body {
-      background-color: #ffffff;
+      background-color: #f9f9f9;
       color: #222222;
+      min-height: 100vh;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
     }
 
     /* হেডার */
@@ -34,27 +34,31 @@
       justify-content: space-between;
       align-items: center;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
       z-index: 1000;
     }
 
     .header h1 {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
-      letter-spacing: 0.3px;
     }
 
     .header span {
       font-size: 12px;
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.22);
       padding: 4px 8px;
       border-radius: 12px;
     }
 
-    /* ম্যাপ কন্টেইনার */
+    /* ম্যাপ কন্টেইনার - উচ্চতা ছোট ও নিয়ন্ত্রিত */
     .map-wrapper {
       position: relative;
-      flex: 1;
       width: 100%;
+      height: 44vh;
+      min-height: 230px;
+      max-height: 320px;
+      background-color: #eaeaea;
     }
 
     #map {
@@ -63,31 +67,30 @@
       z-index: 1;
     }
 
-    /* ম্যাপের ওপর ভাসমান কন্ট্রোল বাটন */
+    /* ভাসমান কন্ট্রোল বাটন */
     .floating-controls {
       position: absolute;
-      top: 12px;
-      right: 12px;
+      top: 10px;
+      right: 10px;
       z-index: 999;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .map-btn {
       background-color: #ffffff;
       color: #333333;
       border: 2px solid #ff6b00;
-      padding: 8px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
       display: flex;
       align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
+      gap: 5px;
     }
 
     .map-btn.active {
@@ -97,56 +100,63 @@
 
     .gps-btn {
       position: absolute;
-      bottom: 16px;
-      right: 12px;
+      bottom: 10px;
+      right: 10px;
       z-index: 999;
       background-color: #ffffff;
       color: #ff6b00;
       border: 2px solid #ff6b00;
-      padding: 10px 14px;
+      padding: 7px 12px;
       border-radius: 50px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
     }
 
-    /* নিচের অ্যাড্রেস ও অ্যাকশন প্যানেল */
+    /* নিচের অ্যাড্রেস ও বাটন প্যানেল */
     .bottom-panel {
       background-color: #ffffff;
-      padding: 14px 16px;
+      padding: 14px 16px 24px 16px;
       border-top: 2px solid #ffe0cc;
-      box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.08);
-      z-index: 1000;
+      flex: 1;
     }
 
-    .coord-box {
+    .info-card {
       background-color: #fff7f0;
       border: 1px solid #ffd4b3;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
       font-size: 13px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      margin-bottom: 12px;
+      line-height: 1.45;
     }
 
-    .coord-box strong {
-      color: #d95300;
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .place-name {
+      margin-top: 5px;
+      color: #b84300;
+      font-weight: 600;
+      font-size: 13px;
     }
 
     .input-group {
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
 
     .input-group input {
       width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid #dddddd;
+      padding: 11px 12px;
+      border: 1.5px solid #cccccc;
       border-radius: 8px;
       font-size: 14px;
       outline: none;
+      background-color: #ffffff;
     }
 
     .input-group input:focus {
@@ -156,14 +166,16 @@
     .action-buttons {
       display: flex;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .btn-primary {
       flex: 1;
+      min-width: 140px;
       background-color: #ff6b00;
       color: #ffffff;
       border: none;
-      padding: 12px;
+      padding: 13px 12px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -172,10 +184,11 @@
 
     .btn-nav {
       flex: 1;
+      min-width: 140px;
       background-color: #1a73e8;
       color: #ffffff;
       border: none;
-      padding: 12px;
+      padding: 13px 12px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 700;
@@ -196,30 +209,31 @@
   <div class="map-wrapper">
     <div id="map"></div>
 
-    <!-- স্যাটেলাইট ভিউ সুইচ বাটন -->
     <div class="floating-controls">
       <button id="toggleLayerBtn" class="map-btn" onclick="toggleMapLayer()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
           <polyline points="2 17 12 22 22 17"></polyline>
           <polyline points="2 12 12 17 22 12"></polyline>
         </svg>
-        <span id="layerBtnText">স্যাটেলাইট ভিউ</span>
+        <span id="layerBtnText">স্যাটেলাইট + নাম</span>
       </button>
     </div>
 
-    <!-- বর্তমান GPS লোকেশন বাটন -->
     <button class="gps-btn" onclick="locateUser()">আমার লোকেশন</button>
   </div>
 
   <div class="bottom-panel">
-    <div class="coord-box">
-      <span>নির্বাচিত পিন:</span>
-      <strong id="coordDisplay">23.8165, 87.8012</strong>
+    <div class="info-card">
+      <div class="info-row">
+        <span>কোঅর্ডিনেট:</span>
+        <strong id="coordDisplay">23.816500, 87.801200</strong>
+      </div>
+      <div class="place-name" id="placeDisplay">এলাকা খোঁজা হচ্ছে...</div>
     </div>
 
     <div class="input-group">
-      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক লিখুন (যেমন: স্কুল, মোড় বা মসজিদ)" />
+      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক বা গ্রামের নাম লিখুন (যেমন: স্কুল, মোড়)" />
     </div>
 
     <div class="action-buttons">
@@ -228,106 +242,123 @@
     </div>
   </div>
 
-  <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
-    // ডিফল্ট সেন্টার (লাভপুর, বীরভূম এলাকার কাছাকাছি কোঅর্ডিনেট)
     let currentLat = 23.8165;
     let currentLng = 87.8012;
-    let isSatellite = false;
+    let detectedPlace = '';
+    let isHybrid = false;
+    let geocodeTimer = null;
 
-    // ম্যাপ তৈরি
     const map = L.map('map', {
       zoomControl: false
     }).setView([currentLat, currentLng], 16);
 
-    // ১. সাধারণ রাস্তার ম্যাপ লেয়ার (OpenStreetMap)
-    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+    const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
     });
 
-    // ২. স্যাটেলাইট ভিউ লেয়ার (Esri World Imagery - গ্রামীণ বাড়ি ও কাঁচা রাস্তা দেখার জন্য)
     const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19,
       attribution: '&copy; Esri'
     });
 
-    // স্যাটেলাইট ভিউয়ের ওপর জায়গার নাম দেখানোর জন্য হালকা লেবেল লেয়ার
-    const labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19
+    const hybridLabelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+      maxZoom: 20,
+      attribution: '&copy; CARTO'
     });
 
-    // শুরুতে রাস্তার ম্যাপ লোড করা
     streetLayer.addTo(map);
 
-    // কাস্টম কমলা রঙের SVG পিন আইকন
     const rkPinIcon = L.divIcon({
       className: 'custom-pin',
-      html: `<svg width="38" height="38" viewBox="0 0 24 24" fill="#ff6b00" stroke="#ffffff" stroke-width="2">
+      html: `<svg width="36" height="36" viewBox="0 0 24 24" fill="#ff6b00" stroke="#ffffff" stroke-width="2">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
               <circle cx="12" cy="10" r="3" fill="#ffffff"></circle>
              </svg>`,
-      iconSize: [38, 38],
-      iconAnchor: [19, 38]
+      iconSize: [36, 36],
+      iconAnchor: [18, 36]
     });
 
-    // ড্র্যাগেবল মার্কার যোগ করা
     const marker = L.marker([currentLat, currentLng], {
       draggable: true,
       icon: rkPinIcon
     }).addTo(map);
 
-    // কোঅর্ডিনেট ও Google Maps লিংক আপডেট করার ফাংশন
-    function updateCoordinates(lat, lng) {
+    function updateLocationInfo(lat, lng) {
       currentLat = parseFloat(lat).toFixed(6);
       currentLng = parseFloat(lng).toFixed(6);
       document.getElementById('coordDisplay').innerText = `${currentLat}, ${currentLng}`;
-      
-      // ডেলিভারি পার্টনারের জন্য ফ্রি Google Maps ডিরেকশন লিংক
-      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`;
-      document.getElementById('gmapNavLink').href = navUrl;
+      document.getElementById('gmapNavLink').href = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`;
+
+      clearTimeout(geocodeTimer);
+      document.getElementById('placeDisplay').innerText = 'এলাকা / গ্রামের নাম খোঁজা হচ্ছে...';
+      geocodeTimer = setTimeout(() => {
+        fetchAreaName(currentLat, currentLng);
+      }, 600);
     }
 
-    // পিন ড্র্যাগ করলে কোঅর্ডিনেট আপডেট হবে
+    async function fetchAreaName(lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`);
+        const data = await res.json();
+
+        if (data && data.address) {
+          const addr = data.address;
+          const parts = [
+            addr.village || addr.hamlet || addr.suburb || addr.neighbourhood,
+            addr.town || addr.city || addr.county,
+            addr.state_district
+          ].filter(Boolean);
+
+          detectedPlace = parts.length > 0 ? parts.join(', ') : (data.display_name || 'নাম পাওয়া যায়নি');
+          document.getElementById('placeDisplay').innerText = `এলাকা: ${detectedPlace}`;
+        } else {
+          detectedPlace = 'এলাকার নাম পাওয়া যায়নি';
+          document.getElementById('placeDisplay').innerText = detectedPlace;
+        }
+      } catch (err) {
+        detectedPlace = 'নেটওয়ার্ক থেকে নাম আনা যায়নি';
+        document.getElementById('placeDisplay').innerText = detectedPlace;
+      }
+    }
+
     marker.on('dragend', function () {
       const pos = marker.getLatLng();
-      updateCoordinates(pos.lat, pos.lng);
+      updateLocationInfo(pos.lat, pos.lng);
     });
 
-    // ম্যাপের যেকোনো জায়গায় ট্যাপ করলে পিন সেখানে চলে যাবে
     map.on('click', function (e) {
       marker.setLatLng(e.latlng);
-      updateCoordinates(e.latlng.lat, e.latlng.lng);
+      updateLocationInfo(e.latlng.lat, e.latlng.lng);
     });
 
-    // রাস্তার ম্যাপ ও স্যাটেলাইট ভিউ পরিবর্তন করার ফাংশন
     function toggleMapLayer() {
       const btn = document.getElementById('toggleLayerBtn');
       const btnText = document.getElementById('layerBtnText');
       const badge = document.getElementById('view-badge');
 
-      if (!isSatellite) {
+      if (!isHybrid) {
         map.removeLayer(streetLayer);
         satelliteLayer.addTo(map);
-        labelsLayer.addTo(map);
+        hybridLabelsLayer.addTo(map);
         btn.classList.add('active');
         btnText.innerText = 'রাস্তার ম্যাপ';
-        badge.innerText = 'স্যাটেলাইট ভিউ';
-        isSatellite = true;
+        badge.innerText = 'স্যাটেলাইট + নাম';
+        isHybrid = true;
       } else {
         map.removeLayer(satelliteLayer);
-        map.removeLayer(labelsLayer);
+        map.removeLayer(hybridLabelsLayer);
         streetLayer.addTo(map);
         btn.classList.remove('active');
-        btnText.innerText = 'স্যাটেলাইট ভিউ';
+        btnText.innerText = 'স্যাটেলাইট + নাম';
         badge.innerText = 'রাস্তার ম্যাপ';
-        isSatellite = false;
+        isHybrid = false;
       }
     }
 
-    // মোবাইলের GPS দিয়ে বর্তমান লোকেশন খোঁজা
     function locateUser() {
       if (!navigator.geolocation) {
         alert('আপনার ব্রাউজারে GPS লোকেশন সাপোর্ট করছে না।');
@@ -338,9 +369,9 @@
         (position) => {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
-          map.setView([lat, lng], 18);
+          map.setView([lat, lng], 17);
           marker.setLatLng([lat, lng]);
-          updateCoordinates(lat, lng);
+          updateLocationInfo(lat, lng);
         },
         () => {
           alert('লোকেশন পাওয়া যায়নি। দয়া করে ফোনের GPS চালু করুন।');
@@ -349,22 +380,26 @@
       );
     }
 
-    // লোকেশন ও ল্যান্ডমার্ক সেভ করার উদাহরণ (Supabase-এ পাঠানোর জন্য প্রস্তুত ডেটা)
     function confirmLocation() {
       const landmark = document.getElementById('landmarkInput').value.trim();
       const deliveryData = {
         latitude: currentLat,
         longitude: currentLng,
+        detected_area: detectedPlace,
         landmark: landmark || 'উল্লেখ নেই',
         google_maps_url: `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`
       };
 
       console.log('Saved Delivery Location:', deliveryData);
-      alert(`লোকেশন সেভ হয়েছে!\nLat: ${deliveryData.latitude}\nLng: ${deliveryData.longitude}\nল্যান্ডমার্ক: ${deliveryData.landmark}`);
+      alert(
+        `লোকেশন সেভ হয়েছে!\n` +
+        `এলাকা: ${deliveryData.detected_area}\n` +
+        `Lat: ${deliveryData.latitude}, Lng: ${deliveryData.longitude}\n` +
+        `ল্যান্ডমার্ক: ${deliveryData.landmark}`
+      );
     }
 
-    // শুরুতে লিংক সেট করা
-    updateCoordinates(currentLat, currentLng);
+    updateLocationInfo(currentLat, currentLng);
   </script>
 </body>
 </html>
