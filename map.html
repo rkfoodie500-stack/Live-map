@@ -132,6 +132,28 @@
       transform: scaleX(1.15);
     }
 
+    .map-style-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 999;
+      background: #ffffff;
+      color: #222222;
+      border: 1px solid #d8d8d8;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .map-style-btn.active {
+      background: #222222;
+      color: #ffffff;
+      border-color: #222222;
+    }
+
     .gps-btn {
       position: absolute;
       bottom: 12px;
@@ -241,7 +263,7 @@
 
   <div class="header">
     <h1>RK Foodie লোকেশন</h1>
-    <span id="mapModeBadge">3D পিন + Ola Maps</span>
+    <span id="mapModeBadge">Ola Maps + 3D পিন</span>
   </div>
 
   <div class="search-bar">
@@ -251,6 +273,7 @@
 
   <div class="map-wrapper">
     <div id="map"></div>
+    <button id="mapStyleBtn" class="map-style-btn" type="button" onclick="toggleSatelliteView()">Satellite View</button>
     <button class="gps-btn" onclick="locateUser(true)">আমার লোকেশন</button>
   </div>
 
@@ -283,30 +306,26 @@
     let currentLng = 87.8012;
     let detectedAddress = '';
     let geocodeTimer = null;
-    let fallbackApplied = false;
-
-    const fallbackRasterStyle = {
-      version: 8,
-      sources: {
-        osm: {
-          type: 'raster',
-          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-          tileSize: 256,
-          attribution: '&copy; OpenStreetMap'
-        }
-      },
-      layers: [
-        {
-          id: 'osm-layer',
-          type: 'raster',
-          source: 'osm',
-          minzoom: 0,
-          maxzoom: 19
-        }
-      ]
-    };
 
     const olaStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`;
+    // Ola Maps-এর অফিসিয়াল satellite style; একই API key ব্যবহার করা হচ্ছে।
+    const olaSatelliteStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/default-dark-standard-satellite/style.json?api_key=${OLA_MAPS_API_KEY}`;
+    let satelliteViewEnabled = false;
+
+    function toggleSatelliteView() {
+      satelliteViewEnabled = !satelliteViewEnabled;
+      const styleUrl = satelliteViewEnabled ? olaSatelliteStyleUrl : olaStyleUrl;
+      const button = document.getElementById('mapStyleBtn');
+
+      button.innerText = satelliteViewEnabled ? 'Normal View' : 'Satellite View';
+      button.classList.toggle('active', satelliteViewEnabled);
+      document.getElementById('mapModeBadge').innerText =
+        satelliteViewEnabled ? 'Ola Satellite + 3D পিন' : 'Ola Maps + 3D পিন';
+      document.getElementById('statusDisplay').innerText =
+        satelliteViewEnabled ? 'স্যাটেলাইট ভিউ চালু হয়েছে' : 'সাধারণ ম্যাপ ভিউ চালু হয়েছে';
+
+      map.setStyle(styleUrl);
+    }
 
     const map = new maplibregl.Map({
       container: 'map',
@@ -322,25 +341,12 @@
       }
     });
 
-    function switchToFallbackMap(reasonText) {
-      if (fallbackApplied) return;
-      fallbackApplied = true;
-      map.setStyle(fallbackRasterStyle);
-      document.getElementById('mapModeBadge').innerText = '3D পিন + বিকল্প ম্যাপ';
-      document.getElementById('statusDisplay').innerText = reasonText;
-    }
-
-    map.on('error', () => {
-      if (!fallbackApplied) {
-        switchToFallbackMap('Ola Maps ব্রাউজারে ব্লক/এরর হওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
-      }
+    // Ola Maps-ই একমাত্র বেস ম্যাপ। MapLibre GL শুধু Ola vector tiles রেন্ডার করে।
+    map.on('error', (event) => {
+      console.error('Ola Maps loading error:', event && event.error ? event.error : event);
+      document.getElementById('statusDisplay').innerText =
+        'Ola Maps লোড হতে সমস্যা হচ্ছে। ইন্টারনেট ও API Key-এর অনুমতি পরীক্ষা করুন।';
     });
-
-    setTimeout(() => {
-      if (!fallbackApplied && !map.isStyleLoaded()) {
-        switchToFallbackMap('Ola Maps লোড হতে দেরি হওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
-      }
-    }, 6000);
 
     // হালকা 3D ডেপথ ও শ্যাডোসহ কাস্টম SVG পিন
     const markerEl = document.createElement('div');
@@ -392,7 +398,7 @@
     }
 
     async function reverseGeocodeLocation(lat, lng) {
-      if (!fallbackApplied) {
+      {
         try {
           const res = await fetch(
             `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_MAPS_API_KEY}`
@@ -436,7 +442,7 @@
 
       document.getElementById('placeDisplay').innerText = `"${query}" খোঁজা হচ্ছে...`;
 
-      if (!fallbackApplied) {
+      {
         try {
           const res = await fetch(
             `https://api.olamaps.io/places/v1/autocomplete?input=${encodeURIComponent(query)}&location=${currentLat},${currentLng}&api_key=${OLA_MAPS_API_KEY}`
