@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RK Foodie - লোকেশন পিকার ও নেভিগেশন</title>
 
-  <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
@@ -25,7 +24,6 @@
       flex-direction: column;
     }
 
-    /* হেডার */
     .header {
       background-color: #ff6b00;
       color: #ffffff;
@@ -51,13 +49,46 @@
       border-radius: 12px;
     }
 
-    /* ম্যাপ কন্টেইনার - উচ্চতা ছোট ও নিয়ন্ত্রিত */
+    /* জায়গা খোঁজার সার্চ বার */
+    .search-bar {
+      background-color: #ffffff;
+      padding: 10px 12px;
+      border-bottom: 1px solid #ffe0cc;
+      display: flex;
+      gap: 8px;
+      z-index: 999;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid #dddddd;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-bar input:focus {
+      border-color: #ff6b00;
+    }
+
+    .search-bar button {
+      background-color: #ff6b00;
+      color: #ffffff;
+      border: none;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .map-wrapper {
       position: relative;
       width: 100%;
-      height: 44vh;
-      min-height: 230px;
-      max-height: 320px;
+      height: 42vh;
+      min-height: 220px;
+      max-height: 300px;
       background-color: #eaeaea;
     }
 
@@ -67,7 +98,6 @@
       z-index: 1;
     }
 
-    /* ভাসমান কন্ট্রোল বাটন */
     .floating-controls {
       position: absolute;
       top: 10px;
@@ -114,7 +144,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
     }
 
-    /* নিচের অ্যাড্রেস ও বাটন প্যানেল */
     .bottom-panel {
       background-color: #ffffff;
       padding: 14px 16px 24px 16px;
@@ -143,6 +172,12 @@
       color: #b84300;
       font-weight: 600;
       font-size: 13px;
+    }
+
+    .accuracy-note {
+      margin-top: 4px;
+      color: #555555;
+      font-size: 12px;
     }
 
     .input-group {
@@ -206,6 +241,12 @@
     <span id="view-badge">রাস্তার ম্যাপ</span>
   </div>
 
+  <!-- এলাকা / গ্রাম খোঁজার সার্চ বার -->
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="নিজের গ্রাম, বাজার বা এলাকার নাম লিখে খুঁজুন..." onkeydown="if(event.key==='Enter') searchPlace()" />
+    <button onclick="searchPlace()">খুঁজুন</button>
+  </div>
+
   <div class="map-wrapper">
     <div id="map"></div>
 
@@ -230,10 +271,11 @@
         <strong id="coordDisplay">23.816500, 87.801200</strong>
       </div>
       <div class="place-name" id="placeDisplay">এলাকা খোঁজা হচ্ছে...</div>
+      <div class="accuracy-note" id="accuracyDisplay">ম্যাপে ট্যাপ করে বা পিন সরিয়ে সঠিক জায়গা ঠিক করুন</div>
     </div>
 
     <div class="input-group">
-      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক বা গ্রামের নাম লিখুন (যেমন: স্কুল, মোড়)" />
+      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক বা পাড়ার নাম লিখুন (যেমন: স্কুল, মোড়)" />
     </div>
 
     <div class="action-buttons">
@@ -255,19 +297,23 @@
       zoomControl: false
     }).setView([currentLat, currentLng], 16);
 
-    const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    // ১. সাধারণ রাস্তার ম্যাপ (OpenStreetMap - ফ্রি, কোনো API Key নেই)
+    const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
     });
 
+    // ২. স্যাটেলাইট ভিউ (Esri World Imagery - ফ্রি, কোনো API Key নেই)
     const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19,
       attribution: '&copy; Esri'
     });
 
-    const hybridLabelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      attribution: '&copy; CARTO'
+    // ৩. স্যাটেলাইটের ওপর রাস্তার ও জায়গার নামের ওভারলে (OpenStreetMap - কোনো API Key নেই)
+    const osmOverlayLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      opacity: 0.45,
+      attribution: '&copy; OpenStreetMap'
     });
 
     streetLayer.addTo(map);
@@ -287,11 +333,15 @@
       icon: rkPinIcon
     }).addTo(map);
 
-    function updateLocationInfo(lat, lng) {
+    function updateLocationInfo(lat, lng, accuracyText = null) {
       currentLat = parseFloat(lat).toFixed(6);
       currentLng = parseFloat(lng).toFixed(6);
       document.getElementById('coordDisplay').innerText = `${currentLat}, ${currentLng}`;
       document.getElementById('gmapNavLink').href = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`;
+
+      if (accuracyText) {
+        document.getElementById('accuracyDisplay').innerText = accuracyText;
+      }
 
       clearTimeout(geocodeTimer);
       document.getElementById('placeDisplay').innerText = 'এলাকা / গ্রামের নাম খোঁজা হচ্ছে...';
@@ -302,7 +352,10 @@
 
     async function fetchAreaName(lat, lng) {
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`);
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+          { headers: { 'Accept-Language': 'bn,en' } }
+        );
         const data = await res.json();
 
         if (data && data.address) {
@@ -320,19 +373,52 @@
           document.getElementById('placeDisplay').innerText = detectedPlace;
         }
       } catch (err) {
-        detectedPlace = 'নেটওয়ার্ক থেকে নাম আনা যায়নি';
+        detectedPlace = 'নাম আনা যায়নি — ম্যাপ বা নিচের বক্স ব্যবহার করুন';
         document.getElementById('placeDisplay').innerText = detectedPlace;
+      }
+    }
+
+    // সার্চ বক্স থেকে জায়গা বা গ্রাম খোঁজা
+    async function searchPlace() {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) {
+        alert('দয়া করে গ্রাম বা এলাকার নাম লিখুন।');
+        return;
+      }
+
+      document.getElementById('placeDisplay').innerText = `"${query}" খোঁজা হচ্ছে...`;
+
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query + ', West Bengal, India')}&limit=1&addressdetails=1`,
+          { headers: { 'Accept-Language': 'bn,en' } }
+        );
+        const results = await res.json();
+
+        if (results && results.length > 0) {
+          const place = results[0];
+          const lat = parseFloat(place.lat);
+          const lng = parseFloat(place.lon);
+          map.setView([lat, lng], 16);
+          marker.setLatLng([lat, lng]);
+          updateLocationInfo(lat, lng, 'সার্চ করা জায়গা — সঠিক বাড়ির ওপর পিন সরিয়ে নিন');
+        } else {
+          alert('এই নামে কোনো জায়গা পাওয়া যায়নি। কাছের বড় বাজার বা ব্লকের নাম লিখে চেষ্টা করুন।');
+          fetchAreaName(currentLat, currentLng);
+        }
+      } catch (err) {
+        alert('সার্চ করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
       }
     }
 
     marker.on('dragend', function () {
       const pos = marker.getLatLng();
-      updateLocationInfo(pos.lat, pos.lng);
+      updateLocationInfo(pos.lat, pos.lng, 'পিন ম্যানুয়ালি ঠিক করা হয়েছে');
     });
 
     map.on('click', function (e) {
       marker.setLatLng(e.latlng);
-      updateLocationInfo(e.latlng.lat, e.latlng.lng);
+      updateLocationInfo(e.latlng.lat, e.latlng.lng, 'ম্যাপে ট্যাপ করে লোকেশন ঠিক করা হয়েছে');
     });
 
     function toggleMapLayer() {
@@ -343,14 +429,14 @@
       if (!isHybrid) {
         map.removeLayer(streetLayer);
         satelliteLayer.addTo(map);
-        hybridLabelsLayer.addTo(map);
+        osmOverlayLayer.addTo(map);
         btn.classList.add('active');
         btnText.innerText = 'রাস্তার ম্যাপ';
         badge.innerText = 'স্যাটেলাইট + নাম';
         isHybrid = true;
       } else {
         map.removeLayer(satelliteLayer);
-        map.removeLayer(hybridLabelsLayer);
+        map.removeLayer(osmOverlayLayer);
         streetLayer.addTo(map);
         btn.classList.remove('active');
         btnText.innerText = 'স্যাটেলাইট + নাম';
@@ -359,24 +445,49 @@
       }
     }
 
+    // ফ্রেশ GPS লোকেশন আনা (ক্যাশ না নিয়ে, accuracy যাচাই করে)
     function locateUser() {
       if (!navigator.geolocation) {
-        alert('আপনার ব্রাউজারে GPS লোকেশন সাপোর্ট করছে না।');
+        alert('আপনার ব্রাউজারে GPS সাপোর্ট করছে না। সার্চ বক্স বা ম্যাপ ব্যবহার করুন।');
         return;
       }
+
+      document.getElementById('accuracyDisplay').innerText = 'GPS সিগন্যাল খোঁজা হচ্ছে...';
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
+          const acc = Math.round(position.coords.accuracy);
+
+          // অনেক ক্ষেত্রে IP লোকেশন দিলে accuracy হাজার মিটার হয়
+          if (acc > 1500) {
+            document.getElementById('accuracyDisplay').innerText =
+              `GPS সিগন্যাল দুর্বল (~${acc}m তফাত হতে পারে)। সার্চ বা ম্যাপে ট্যাপ করে নিজের বাড়ি ঠিক করুন।`;
+            map.setView([lat, lng], 15);
+            marker.setLatLng([lat, lng]);
+            updateLocationInfo(lat, lng);
+            return;
+          }
+
           map.setView([lat, lng], 17);
           marker.setLatLng([lat, lng]);
-          updateLocationInfo(lat, lng);
+          updateLocationInfo(lat, lng, `GPS নির্ভুলতা: প্রায় ${acc} মিটার (প্রয়োজনে পিন সরিয়ে নিন)`);
         },
-        () => {
-          alert('লোকেশন পাওয়া যায়নি। দয়া করে ফোনের GPS চালু করুন।');
+        (error) => {
+          let msg = 'GPS লোকেশন পাওয়া যায়নি। ';
+          if (error.code === 1) msg += 'লোকেশন পারমিশন দেওয়া নেই।';
+          else if (error.code === 2) msg += 'ফোনের Location/GPS চালু করুন।';
+          else msg += 'সময় শেষ হয়েছে, আবার চেষ্টা করুন বা সার্চ বক্স ব্যবহার করুন।';
+
+          document.getElementById('accuracyDisplay').innerText = msg;
+          alert(msg);
         },
-        { enableHighAccuracy: true }
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
       );
     }
 
