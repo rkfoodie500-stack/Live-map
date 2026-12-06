@@ -96,6 +96,7 @@
       height: 100%;
     }
 
+    /* হালকা 3D পিন স্টাইল */
     .rk-3d-pin-wrap {
       position: relative;
       width: 46px;
@@ -240,7 +241,7 @@
 
   <div class="header">
     <h1>RK Foodie লোকেশন</h1>
-    <span id="mapModeBadge">3D পিন + ম্যাপ</span>
+    <span id="mapModeBadge">3D পিন + Ola Maps</span>
   </div>
 
   <div class="search-bar">
@@ -259,7 +260,7 @@
         <span>কোঅর্ডিনেট:</span>
         <strong id="coordDisplay">23.816500, 87.801200</strong>
       </div>
-      <div class="place-name" id="placeDisplay">ম্যাপ লোড হচ্ছে...</div>
+      <div class="place-name" id="placeDisplay">Ola Maps লোড হচ্ছে...</div>
       <div class="status-note" id="statusDisplay">ম্যাপে ট্যাপ করে বা 3D পিন সরিয়ে লোকেশন ঠিক করুন</div>
     </div>
 
@@ -274,8 +275,9 @@
   </div>
 
   <script>
-    // এখানে তোমার কপি করা পুরো Ola Maps API KEY বসাও:
-    const OLA_MAPS_API_KEY = 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE';
+    // Ola Maps Credentials (স্ক্রিনশট অনুযায়ী বসানো হয়েছে)
+    const OLA_MAPS_API_KEY = 'kWf48ULc9w0XKoR8Cj30TutBNn047WuNKDPKcGhx';
+    const OLA_CLIENT_ID = 'c1a6a973-e503-4b29-b4a4-120002f59420';
 
     let currentLat = 23.8165;
     let currentLng = 87.8012;
@@ -283,7 +285,6 @@
     let geocodeTimer = null;
     let fallbackApplied = false;
 
-    // ফলব্যাক ম্যাপ স্টাইল (Ola Maps লোড না হলে ম্যাপ ব্ল্যাঙ্ক না রেখে এটা চলবে)
     const fallbackRasterStyle = {
       version: 8,
       sources: {
@@ -305,22 +306,15 @@
       ]
     };
 
-    const hasValidOlaKey =
-      OLA_MAPS_API_KEY &&
-      OLA_MAPS_API_KEY !== 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE' &&
-      !OLA_MAPS_API_KEY.includes('...');
-
-    const initialStyle = hasValidOlaKey
-      ? `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`
-      : fallbackRasterStyle;
+    const olaStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`;
 
     const map = new maplibregl.Map({
       container: 'map',
-      style: initialStyle,
+      style: olaStyleUrl,
       center: [currentLng, currentLat],
       zoom: 15,
       transformRequest: (url) => {
-        if (hasValidOlaKey && url.includes('api.olamaps.io') && !url.includes('api_key=')) {
+        if (url.includes('api.olamaps.io') && !url.includes('api_key=')) {
           const sep = url.includes('?') ? '&' : '?';
           return { url: `${url}${sep}api_key=${OLA_MAPS_API_KEY}` };
         }
@@ -332,27 +326,23 @@
       if (fallbackApplied) return;
       fallbackApplied = true;
       map.setStyle(fallbackRasterStyle);
-      document.getElementById('mapModeBadge').innerText = '3D পিন + OSM';
+      document.getElementById('mapModeBadge').innerText = '3D পিন + বিকল্প ম্যাপ';
       document.getElementById('statusDisplay').innerText = reasonText;
     }
 
     map.on('error', () => {
       if (!fallbackApplied) {
-        switchToFallbackMap('Ola Maps রেসপন্স না দেওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
+        switchToFallbackMap('Ola Maps ব্রাউজারে ব্লক/এরর হওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
       }
     });
 
-    // ৬ সেকেন্ডেও Ola Maps লোড না হলে ব্ল্যাঙ্ক না রেখে ফলব্যাক ম্যাপে নিয়ে যাবে
     setTimeout(() => {
-      if (!fallbackApplied && (!map.isStyleLoaded() || !hasValidOlaKey)) {
-        switchToFallbackMap(
-          hasValidOlaKey
-            ? 'Ola Maps লোড হতে দেরি হওয়ায় বিকল্প ম্যাপ চালু হয়েছে'
-            : 'API Key না বসানোয় বিকল্প ম্যাপ চালু হয়েছে'
-        );
+      if (!fallbackApplied && !map.isStyleLoaded()) {
+        switchToFallbackMap('Ola Maps লোড হতে দেরি হওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
       }
     }, 6000);
 
+    // হালকা 3D ডেপথ ও শ্যাডোসহ কাস্টম SVG পিন
     const markerEl = document.createElement('div');
     markerEl.className = 'rk-3d-pin-wrap';
     markerEl.innerHTML = `
@@ -402,7 +392,7 @@
     }
 
     async function reverseGeocodeLocation(lat, lng) {
-      if (hasValidOlaKey && !fallbackApplied) {
+      if (!fallbackApplied) {
         try {
           const res = await fetch(
             `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_MAPS_API_KEY}`
@@ -418,7 +408,6 @@
         } catch (e) {}
       }
 
-      // ফলব্যাক Reverse Geocode (Nominatim)
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
@@ -429,7 +418,7 @@
           detectedAddress = data.display_name;
           document.getElementById('placeDisplay').innerText = `ঠিকানা: ${detectedAddress}`;
         } else {
-          detectedAddress = 'ঠিকানা পাওয়া যায়নি (ম্যানুয়াল ল্যান্ডমার্ক দিন)';
+          detectedAddress = 'ঠিকানা পাওয়া যায়নি (নিচে ল্যান্ডমার্ক দিন)';
           document.getElementById('placeDisplay').innerText = detectedAddress;
         }
       } catch (err) {
@@ -447,7 +436,7 @@
 
       document.getElementById('placeDisplay').innerText = `"${query}" খোঁজা হচ্ছে...`;
 
-      if (hasValidOlaKey && !fallbackApplied) {
+      if (!fallbackApplied) {
         try {
           const res = await fetch(
             `https://api.olamaps.io/places/v1/autocomplete?input=${encodeURIComponent(query)}&location=${currentLat},${currentLng}&api_key=${OLA_MAPS_API_KEY}`
@@ -469,7 +458,6 @@
         } catch (e) {}
       }
 
-      // ফলব্যাক সার্চ
       try {
         const res = await fetch(
           `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query + ', India')}&limit=1`,
@@ -551,7 +539,6 @@
     }
 
     updateLocationInfo(currentLat, currentLng);
-    // পেজ খুললেই একবার লোকেশন পারমিশন অনুরোধ করবে
     setTimeout(() => locateUser(false), 700);
   </script>
 </body>
