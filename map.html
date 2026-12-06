@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RK Foodie - লোকেশন পিকার ও নেভিগেশন</title>
+  <title>RK Foodie - লোকেশন যাচাই ও ম্যাপ</title>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
   <style>
     * {
@@ -49,14 +50,12 @@
       border-radius: 12px;
     }
 
-    /* জায়গা খোঁজার সার্চ বার */
     .search-bar {
       background-color: #ffffff;
       padding: 10px 12px;
       border-bottom: 1px solid #ffe0cc;
       display: flex;
       gap: 8px;
-      z-index: 999;
     }
 
     .search-bar input {
@@ -86,52 +85,57 @@
     .map-wrapper {
       position: relative;
       width: 100%;
-      height: 42vh;
-      min-height: 220px;
-      max-height: 300px;
+      height: 44vh;
+      min-height: 240px;
+      max-height: 320px;
       background-color: #eaeaea;
     }
 
     #map {
       width: 100%;
       height: 100%;
-      z-index: 1;
     }
 
-    .floating-controls {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      z-index: 999;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .map-btn {
-      background-color: #ffffff;
-      color: #333333;
-      border: 2px solid #ff6b00;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    /* হালকা 3D পিন স্টাইল */
+    .rk-3d-pin-wrap {
+      position: relative;
+      width: 46px;
+      height: 56px;
       display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      cursor: grab;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease;
     }
 
-    .map-btn.active {
-      background-color: #ff6b00;
-      color: #ffffff;
+    .rk-3d-pin-wrap:active {
+      cursor: grabbing;
+      transform: translateY(-6px) scale(1.08);
+    }
+
+    .rk-3d-pin-svg {
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.32));
+      transform: perspective(180px) rotateX(10deg);
+    }
+
+    .rk-3d-pin-shadow {
+      position: absolute;
+      bottom: 2px;
+      width: 22px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 75%);
+      z-index: 1;
+      transform: scaleX(1.15);
     }
 
     .gps-btn {
       position: absolute;
-      bottom: 10px;
-      right: 10px;
+      bottom: 12px;
+      right: 12px;
       z-index: 999;
       background-color: #ffffff;
       color: #ff6b00;
@@ -174,7 +178,7 @@
       font-size: 13px;
     }
 
-    .accuracy-note {
+    .status-note {
       margin-top: 4px;
       color: #555555;
       font-size: 12px;
@@ -191,7 +195,6 @@
       border-radius: 8px;
       font-size: 14px;
       outline: none;
-      background-color: #ffffff;
     }
 
     .input-group input:focus {
@@ -238,29 +241,16 @@
 
   <div class="header">
     <h1>RK Foodie লোকেশন</h1>
-    <span id="view-badge">রাস্তার ম্যাপ</span>
+    <span>3D পিন + Ola Maps</span>
   </div>
 
-  <!-- এলাকা / গ্রাম খোঁজার সার্চ বার -->
   <div class="search-bar">
-    <input type="text" id="searchInput" placeholder="নিজের গ্রাম, বাজার বা এলাকার নাম লিখে খুঁজুন..." onkeydown="if(event.key==='Enter') searchPlace()" />
-    <button onclick="searchPlace()">খুঁজুন</button>
+    <input type="text" id="searchInput" placeholder="গ্রাম, বাজার বা এলাকার নাম লিখে খুঁজুন..." onkeydown="if(event.key==='Enter') searchOlaPlace()" />
+    <button onclick="searchOlaPlace()">খুঁজুন</button>
   </div>
 
   <div class="map-wrapper">
     <div id="map"></div>
-
-    <div class="floating-controls">
-      <button id="toggleLayerBtn" class="map-btn" onclick="toggleMapLayer()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-          <polyline points="2 17 12 22 22 17"></polyline>
-          <polyline points="2 12 12 17 22 12"></polyline>
-        </svg>
-        <span id="layerBtnText">স্যাটেলাইট + নাম</span>
-      </button>
-    </div>
-
     <button class="gps-btn" onclick="locateUser()">আমার লোকেশন</button>
   </div>
 
@@ -270,12 +260,12 @@
         <span>কোঅর্ডিনেট:</span>
         <strong id="coordDisplay">23.816500, 87.801200</strong>
       </div>
-      <div class="place-name" id="placeDisplay">এলাকা খোঁজা হচ্ছে...</div>
-      <div class="accuracy-note" id="accuracyDisplay">ম্যাপে ট্যাপ করে বা পিন সরিয়ে সঠিক জায়গা ঠিক করুন</div>
+      <div class="place-name" id="placeDisplay">Ola Maps লোড হচ্ছে...</div>
+      <div class="status-note" id="statusDisplay">ম্যাপে ট্যাপ করে বা 3D পিন সরিয়ে লোকেশন ঠিক করুন</div>
     </div>
 
     <div class="input-group">
-      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক বা পাড়ার নাম লিখুন (যেমন: স্কুল, মোড়)" />
+      <input type="text" id="landmarkInput" placeholder="কাছের ল্যান্ডমার্ক লিখুন (যেমন: স্কুল, মোড়, বাজার)" />
     </div>
 
     <div class="action-buttons">
@@ -284,105 +274,125 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
   <script>
+    // =========================================================================
+    // ক্রেডেনশিয়াল বসানোর জায়গা (Credentials Slot)
+    // স্ক্রিনশটে দেখানো "Rk foodie" ক্রেডেনশিয়ালের কপি করা আসল API KEY নিচে বসাও:
+    // =========================================================================
+    const OLA_MAPS_API_KEY = 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE';
+
+    // প্রয়োজনে CLIENT ID এখানে রাখা যায় (ফ্রন্টএন্ড ম্যাপে সাধারণত API KEY-ই ব্যবহৃত হয়)
+    const OLA_CLIENT_ID = 'c1a6a973-e503-4b26-b4a4-120002f55420';
+
     let currentLat = 23.8165;
     let currentLng = 87.8012;
-    let detectedPlace = '';
-    let isHybrid = false;
+    let detectedAddress = '';
     let geocodeTimer = null;
 
-    const map = L.map('map', {
-      zoomControl: false
-    }).setView([currentLat, currentLng], 16);
+    const olaStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`;
 
-    // ১. সাধারণ রাস্তার ম্যাপ (OpenStreetMap - ফ্রি, কোনো API Key নেই)
-    const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: olaStyleUrl,
+      center: [currentLng, currentLat],
+      zoom: 15,
+      transformRequest: (url) => {
+        if (url.includes('api.olamaps.io') && !url.includes('api_key=')) {
+          const separator = url.includes('?') ? '&' : '?';
+          return {
+            url: `${url}${separator}api_key=${OLA_MAPS_API_KEY}`
+          };
+        }
+        return { url };
+      }
     });
 
-    // ২. স্যাটেলাইট ভিউ (Esri World Imagery - ফ্রি, কোনো API Key নেই)
-    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      attribution: '&copy; Esri'
+    map.on('error', () => {
+      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE' || OLA_MAPS_API_KEY.includes('...')) {
+        document.getElementById('placeDisplay').innerText = 'আগে তোমার কপি করা আসল Ola Maps API Key কোডে বসাও!';
+      }
     });
 
-    // ৩. স্যাটেলাইটের ওপর রাস্তার ও জায়গার নামের ওভারলে (OpenStreetMap - কোনো API Key নেই)
-    const osmOverlayLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      opacity: 0.45,
-      attribution: '&copy; OpenStreetMap'
-    });
+    // হালকা 3D ডেপথ ও শ্যাডোসহ কাস্টম SVG পিন
+    const markerEl = document.createElement('div');
+    markerEl.className = 'rk-3d-pin-wrap';
+    markerEl.innerHTML = `
+      <div class="rk-3d-pin-shadow"></div>
+      <svg class="rk-3d-pin-svg" width="42" height="50" viewBox="0 0 48 58" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pinGrad3D" x1="15%" y1="5%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#ff9436" />
+            <stop offset="55%" stop-color="#ff6b00" />
+            <stop offset="100%" stop-color="#b83b00" />
+          </linearGradient>
+          <radialGradient id="innerHole3D" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#ffd9bd" />
+          </radialGradient>
+        </defs>
+        <path d="M24 3C12.95 3 4 11.95 4 23c0 14.5 20 31 20 31s20-16.5 20-31C44 11.95 35.05 3 24 3z"
+              fill="url(#pinGrad3D)" stroke="#ffffff" stroke-width="2.5" />
+        <ellipse cx="24" cy="22" rx="8.5" ry="8.5" fill="url(#innerHole3D)" stroke="#9e3200" stroke-width="1.5" />
+        <circle cx="21.5" cy="19.5" r="2.6" fill="#ffffff" opacity="0.85" />
+      </svg>
+    `;
 
-    streetLayer.addTo(map);
-
-    const rkPinIcon = L.divIcon({
-      className: 'custom-pin',
-      html: `<svg width="36" height="36" viewBox="0 0 24 24" fill="#ff6b00" stroke="#ffffff" stroke-width="2">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-              <circle cx="12" cy="10" r="3" fill="#ffffff"></circle>
-             </svg>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 36]
-    });
-
-    const marker = L.marker([currentLat, currentLng], {
+    const marker = new maplibregl.Marker({
+      element: markerEl,
       draggable: true,
-      icon: rkPinIcon
-    }).addTo(map);
+      anchor: 'bottom'
+    })
+      .setLngLat([currentLng, currentLat])
+      .addTo(map);
 
-    function updateLocationInfo(lat, lng, accuracyText = null) {
+    function updateLocationInfo(lat, lng, note = null) {
       currentLat = parseFloat(lat).toFixed(6);
       currentLng = parseFloat(lng).toFixed(6);
       document.getElementById('coordDisplay').innerText = `${currentLat}, ${currentLng}`;
       document.getElementById('gmapNavLink').href = `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`;
 
-      if (accuracyText) {
-        document.getElementById('accuracyDisplay').innerText = accuracyText;
+      if (note) {
+        document.getElementById('statusDisplay').innerText = note;
       }
 
       clearTimeout(geocodeTimer);
-      document.getElementById('placeDisplay').innerText = 'এলাকা / গ্রামের নাম খোঁজা হচ্ছে...';
+      document.getElementById('placeDisplay').innerText = 'ঠিকানা খোঁজা হচ্ছে...';
       geocodeTimer = setTimeout(() => {
-        fetchAreaName(currentLat, currentLng);
-      }, 600);
+        reverseGeocodeOla(currentLat, currentLng);
+      }, 500);
     }
 
-    async function fetchAreaName(lat, lng) {
+    async function reverseGeocodeOla(lat, lng) {
+      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE') return;
+
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
-          { headers: { 'Accept-Language': 'bn,en' } }
+          `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_MAPS_API_KEY}`
         );
         const data = await res.json();
 
-        if (data && data.address) {
-          const addr = data.address;
-          const parts = [
-            addr.village || addr.hamlet || addr.suburb || addr.neighbourhood,
-            addr.town || addr.city || addr.county,
-            addr.state_district
-          ].filter(Boolean);
-
-          detectedPlace = parts.length > 0 ? parts.join(', ') : (data.display_name || 'নাম পাওয়া যায়নি');
-          document.getElementById('placeDisplay').innerText = `এলাকা: ${detectedPlace}`;
+        if (data && data.results && data.results.length > 0) {
+          detectedAddress = data.results[0].formatted_address || data.results[0].name;
+          document.getElementById('placeDisplay').innerText = `ঠিকানা: ${detectedAddress}`;
         } else {
-          detectedPlace = 'এলাকার নাম পাওয়া যায়নি';
-          document.getElementById('placeDisplay').innerText = detectedPlace;
+          detectedAddress = 'ঠিকানা পাওয়া যায়নি';
+          document.getElementById('placeDisplay').innerText = detectedAddress;
         }
       } catch (err) {
-        detectedPlace = 'নাম আনা যায়নি — ম্যাপ বা নিচের বক্স ব্যবহার করুন';
-        document.getElementById('placeDisplay').innerText = detectedPlace;
+        detectedAddress = 'ঠিকানা লোড হতে সমস্যা হয়েছে';
+        document.getElementById('placeDisplay').innerText = detectedAddress;
       }
     }
 
-    // সার্চ বক্স থেকে জায়গা বা গ্রাম খোঁজা
-    async function searchPlace() {
+    async function searchOlaPlace() {
       const query = document.getElementById('searchInput').value.trim();
       if (!query) {
-        alert('দয়া করে গ্রাম বা এলাকার নাম লিখুন।');
+        alert('দয়া করে জায়গার নাম লিখুন।');
+        return;
+      }
+
+      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE') {
+        alert('প্রথমে কোডে তোমার Ola Maps API Key বসাও।');
         return;
       }
 
@@ -390,104 +400,62 @@
 
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query + ', West Bengal, India')}&limit=1&addressdetails=1`,
-          { headers: { 'Accept-Language': 'bn,en' } }
+          `https://api.olamaps.io/places/v1/autocomplete?input=${encodeURIComponent(query)}&location=${currentLat},${currentLng}&api_key=${OLA_MAPS_API_KEY}`
         );
-        const results = await res.json();
+        const data = await res.json();
 
-        if (results && results.length > 0) {
-          const place = results[0];
-          const lat = parseFloat(place.lat);
-          const lng = parseFloat(place.lon);
-          map.setView([lat, lng], 16);
-          marker.setLatLng([lat, lng]);
-          updateLocationInfo(lat, lng, 'সার্চ করা জায়গা — সঠিক বাড়ির ওপর পিন সরিয়ে নিন');
+        if (data && data.predictions && data.predictions.length > 0) {
+          const topMatch = data.predictions[0];
+          if (topMatch.geometry && topMatch.geometry.location) {
+            const lat = topMatch.geometry.location.lat;
+            const lng = topMatch.geometry.location.lng;
+            map.flyTo({ center: [lng, lat], zoom: 16 });
+            marker.setLngLat([lng, lat]);
+            updateLocationInfo(lat, lng, `পাওয়া গেছে: ${topMatch.description}`);
+          } else {
+            alert('জায়গার কোঅর্ডিনেট পাওয়া যায়নি।');
+          }
         } else {
-          alert('এই নামে কোনো জায়গা পাওয়া যায়নি। কাছের বড় বাজার বা ব্লকের নাম লিখে চেষ্টা করুন।');
-          fetchAreaName(currentLat, currentLng);
+          alert('এই নামে কোনো জায়গা পাওয়া যায়নি।');
+          reverseGeocodeOla(currentLat, currentLng);
         }
       } catch (err) {
-        alert('সার্চ করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+        alert('সার্চ করতে সমস্যা হয়েছে। API Key বা ইন্টারনেট পরীক্ষা করো।');
       }
     }
 
-    marker.on('dragend', function () {
-      const pos = marker.getLatLng();
-      updateLocationInfo(pos.lat, pos.lng, 'পিন ম্যানুয়ালি ঠিক করা হয়েছে');
+    marker.on('dragend', () => {
+      const lngLat = marker.getLngLat();
+      updateLocationInfo(lngLat.lat, lngLat.lng, '3D পিন সরিয়ে লোকেশন যাচাই করা হয়েছে');
     });
 
-    map.on('click', function (e) {
-      marker.setLatLng(e.latlng);
-      updateLocationInfo(e.latlng.lat, e.latlng.lng, 'ম্যাপে ট্যাপ করে লোকেশন ঠিক করা হয়েছে');
+    map.on('click', (e) => {
+      marker.setLngLat([e.lngLat.lng, e.lngLat.lat]);
+      updateLocationInfo(e.lngLat.lat, e.lngLat.lng, 'ম্যাপে ট্যাপ করে 3D পিন বসানো হয়েছে');
     });
 
-    function toggleMapLayer() {
-      const btn = document.getElementById('toggleLayerBtn');
-      const btnText = document.getElementById('layerBtnText');
-      const badge = document.getElementById('view-badge');
-
-      if (!isHybrid) {
-        map.removeLayer(streetLayer);
-        satelliteLayer.addTo(map);
-        osmOverlayLayer.addTo(map);
-        btn.classList.add('active');
-        btnText.innerText = 'রাস্তার ম্যাপ';
-        badge.innerText = 'স্যাটেলাইট + নাম';
-        isHybrid = true;
-      } else {
-        map.removeLayer(satelliteLayer);
-        map.removeLayer(osmOverlayLayer);
-        streetLayer.addTo(map);
-        btn.classList.remove('active');
-        btnText.innerText = 'স্যাটেলাইট + নাম';
-        badge.innerText = 'রাস্তার ম্যাপ';
-        isHybrid = false;
-      }
-    }
-
-    // ফ্রেশ GPS লোকেশন আনা (ক্যাশ না নিয়ে, accuracy যাচাই করে)
     function locateUser() {
       if (!navigator.geolocation) {
-        alert('আপনার ব্রাউজারে GPS সাপোর্ট করছে না। সার্চ বক্স বা ম্যাপ ব্যবহার করুন।');
+        alert('ব্রাউজারে GPS সাপোর্ট করছে না।');
         return;
       }
 
-      document.getElementById('accuracyDisplay').innerText = 'GPS সিগন্যাল খোঁজা হচ্ছে...';
+      document.getElementById('statusDisplay').innerText = 'GPS লোকেশন যাচাই করা হচ্ছে...';
 
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          const acc = Math.round(position.coords.accuracy);
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy);
 
-          // অনেক ক্ষেত্রে IP লোকেশন দিলে accuracy হাজার মিটার হয়
-          if (acc > 1500) {
-            document.getElementById('accuracyDisplay').innerText =
-              `GPS সিগন্যাল দুর্বল (~${acc}m তফাত হতে পারে)। সার্চ বা ম্যাপে ট্যাপ করে নিজের বাড়ি ঠিক করুন।`;
-            map.setView([lat, lng], 15);
-            marker.setLatLng([lat, lng]);
-            updateLocationInfo(lat, lng);
-            return;
-          }
-
-          map.setView([lat, lng], 17);
-          marker.setLatLng([lat, lng]);
-          updateLocationInfo(lat, lng, `GPS নির্ভুলতা: প্রায় ${acc} মিটার (প্রয়োজনে পিন সরিয়ে নিন)`);
+          map.flyTo({ center: [lng, lat], zoom: 17 });
+          marker.setLngLat([lng, lat]);
+          updateLocationInfo(lat, lng, `GPS নির্ভুলতা: প্রায় ${acc} মিটার`);
         },
-        (error) => {
-          let msg = 'GPS লোকেশন পাওয়া যায়নি। ';
-          if (error.code === 1) msg += 'লোকেশন পারমিশন দেওয়া নেই।';
-          else if (error.code === 2) msg += 'ফোনের Location/GPS চালু করুন।';
-          else msg += 'সময় শেষ হয়েছে, আবার চেষ্টা করুন বা সার্চ বক্স ব্যবহার করুন।';
-
-          document.getElementById('accuracyDisplay').innerText = msg;
-          alert(msg);
+        () => {
+          alert('ফোনের GPS চালু করো এবং লোকেশন পারমিশন দাও।');
         },
-        {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0
-        }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
@@ -496,18 +464,13 @@
       const deliveryData = {
         latitude: currentLat,
         longitude: currentLng,
-        detected_area: detectedPlace,
+        address: detectedAddress,
         landmark: landmark || 'উল্লেখ নেই',
         google_maps_url: `https://www.google.com/maps/dir/?api=1&destination=${currentLat},${currentLng}`
       };
 
-      console.log('Saved Delivery Location:', deliveryData);
-      alert(
-        `লোকেশন সেভ হয়েছে!\n` +
-        `এলাকা: ${deliveryData.detected_area}\n` +
-        `Lat: ${deliveryData.latitude}, Lng: ${deliveryData.longitude}\n` +
-        `ল্যান্ডমার্ক: ${deliveryData.landmark}`
-      );
+      console.log('Saved Location:', deliveryData);
+      alert(`লোকেশন সেভ হয়েছে!\nঠিকানা: ${deliveryData.address}\nLat: ${deliveryData.latitude}, Lng: ${deliveryData.longitude}`);
     }
 
     updateLocationInfo(currentLat, currentLng);
