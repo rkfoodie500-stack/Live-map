@@ -88,7 +88,7 @@
       height: 44vh;
       min-height: 240px;
       max-height: 320px;
-      background-color: #eaeaea;
+      background-color: #e6eef5;
     }
 
     #map {
@@ -96,7 +96,6 @@
       height: 100%;
     }
 
-    /* হালকা 3D পিন স্টাইল */
     .rk-3d-pin-wrap {
       position: relative;
       width: 46px;
@@ -241,17 +240,17 @@
 
   <div class="header">
     <h1>RK Foodie লোকেশন</h1>
-    <span>3D পিন + Ola Maps</span>
+    <span id="mapModeBadge">3D পিন + ম্যাপ</span>
   </div>
 
   <div class="search-bar">
-    <input type="text" id="searchInput" placeholder="গ্রাম, বাজার বা এলাকার নাম লিখে খুঁজুন..." onkeydown="if(event.key==='Enter') searchOlaPlace()" />
-    <button onclick="searchOlaPlace()">খুঁজুন</button>
+    <input type="text" id="searchInput" placeholder="গ্রাম, বাজার বা এলাকার নাম লিখে খুঁজুন..." onkeydown="if(event.key==='Enter') searchPlace()" />
+    <button onclick="searchPlace()">খুঁজুন</button>
   </div>
 
   <div class="map-wrapper">
     <div id="map"></div>
-    <button class="gps-btn" onclick="locateUser()">আমার লোকেশন</button>
+    <button class="gps-btn" onclick="locateUser(true)">আমার লোকেশন</button>
   </div>
 
   <div class="bottom-panel">
@@ -260,7 +259,7 @@
         <span>কোঅর্ডিনেট:</span>
         <strong id="coordDisplay">23.816500, 87.801200</strong>
       </div>
-      <div class="place-name" id="placeDisplay">Ola Maps লোড হচ্ছে...</div>
+      <div class="place-name" id="placeDisplay">ম্যাপ লোড হচ্ছে...</div>
       <div class="status-note" id="statusDisplay">ম্যাপে ট্যাপ করে বা 3D পিন সরিয়ে লোকেশন ঠিক করুন</div>
     </div>
 
@@ -275,45 +274,85 @@
   </div>
 
   <script>
-    // =========================================================================
-    // ক্রেডেনশিয়াল বসানোর জায়গা (Credentials Slot)
-    // স্ক্রিনশটে দেখানো "Rk foodie" ক্রেডেনশিয়ালের কপি করা আসল API KEY নিচে বসাও:
-    // =========================================================================
+    // এখানে তোমার কপি করা পুরো Ola Maps API KEY বসাও:
     const OLA_MAPS_API_KEY = 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE';
-
-    // প্রয়োজনে CLIENT ID এখানে রাখা যায় (ফ্রন্টএন্ড ম্যাপে সাধারণত API KEY-ই ব্যবহৃত হয়)
-    const OLA_CLIENT_ID = 'c1a6a973-e503-4b26-b4a4-120002f55420';
 
     let currentLat = 23.8165;
     let currentLng = 87.8012;
     let detectedAddress = '';
     let geocodeTimer = null;
+    let fallbackApplied = false;
 
-    const olaStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`;
+    // ফলব্যাক ম্যাপ স্টাইল (Ola Maps লোড না হলে ম্যাপ ব্ল্যাঙ্ক না রেখে এটা চলবে)
+    const fallbackRasterStyle = {
+      version: 8,
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '&copy; OpenStreetMap'
+        }
+      },
+      layers: [
+        {
+          id: 'osm-layer',
+          type: 'raster',
+          source: 'osm',
+          minzoom: 0,
+          maxzoom: 19
+        }
+      ]
+    };
+
+    const hasValidOlaKey =
+      OLA_MAPS_API_KEY &&
+      OLA_MAPS_API_KEY !== 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE' &&
+      !OLA_MAPS_API_KEY.includes('...');
+
+    const initialStyle = hasValidOlaKey
+      ? `https://api.olamaps.io/tiles/vector/v1/styles/default-light-standard/style.json?api_key=${OLA_MAPS_API_KEY}`
+      : fallbackRasterStyle;
 
     const map = new maplibregl.Map({
       container: 'map',
-      style: olaStyleUrl,
+      style: initialStyle,
       center: [currentLng, currentLat],
       zoom: 15,
       transformRequest: (url) => {
-        if (url.includes('api.olamaps.io') && !url.includes('api_key=')) {
-          const separator = url.includes('?') ? '&' : '?';
-          return {
-            url: `${url}${separator}api_key=${OLA_MAPS_API_KEY}`
-          };
+        if (hasValidOlaKey && url.includes('api.olamaps.io') && !url.includes('api_key=')) {
+          const sep = url.includes('?') ? '&' : '?';
+          return { url: `${url}${sep}api_key=${OLA_MAPS_API_KEY}` };
         }
         return { url };
       }
     });
 
+    function switchToFallbackMap(reasonText) {
+      if (fallbackApplied) return;
+      fallbackApplied = true;
+      map.setStyle(fallbackRasterStyle);
+      document.getElementById('mapModeBadge').innerText = '3D পিন + OSM';
+      document.getElementById('statusDisplay').innerText = reasonText;
+    }
+
     map.on('error', () => {
-      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE' || OLA_MAPS_API_KEY.includes('...')) {
-        document.getElementById('placeDisplay').innerText = 'আগে তোমার কপি করা আসল Ola Maps API Key কোডে বসাও!';
+      if (!fallbackApplied) {
+        switchToFallbackMap('Ola Maps রেসপন্স না দেওয়ায় বিকল্প ম্যাপ চালু হয়েছে');
       }
     });
 
-    // হালকা 3D ডেপথ ও শ্যাডোসহ কাস্টম SVG পিন
+    // ৬ সেকেন্ডেও Ola Maps লোড না হলে ব্ল্যাঙ্ক না রেখে ফলব্যাক ম্যাপে নিয়ে যাবে
+    setTimeout(() => {
+      if (!fallbackApplied && (!map.isStyleLoaded() || !hasValidOlaKey)) {
+        switchToFallbackMap(
+          hasValidOlaKey
+            ? 'Ola Maps লোড হতে দেরি হওয়ায় বিকল্প ম্যাপ চালু হয়েছে'
+            : 'API Key না বসানোয় বিকল্প ম্যাপ চালু হয়েছে'
+        );
+      }
+    }, 6000);
+
     const markerEl = document.createElement('div');
     markerEl.className = 'rk-3d-pin-wrap';
     markerEl.innerHTML = `
@@ -358,69 +397,98 @@
       clearTimeout(geocodeTimer);
       document.getElementById('placeDisplay').innerText = 'ঠিকানা খোঁজা হচ্ছে...';
       geocodeTimer = setTimeout(() => {
-        reverseGeocodeOla(currentLat, currentLng);
+        reverseGeocodeLocation(currentLat, currentLng);
       }, 500);
     }
 
-    async function reverseGeocodeOla(lat, lng) {
-      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE') return;
+    async function reverseGeocodeLocation(lat, lng) {
+      if (hasValidOlaKey && !fallbackApplied) {
+        try {
+          const res = await fetch(
+            `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_MAPS_API_KEY}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.results && data.results.length > 0) {
+              detectedAddress = data.results[0].formatted_address || data.results[0].name;
+              document.getElementById('placeDisplay').innerText = `ঠিকানা: ${detectedAddress}`;
+              return;
+            }
+          }
+        } catch (e) {}
+      }
 
+      // ফলব্যাক Reverse Geocode (Nominatim)
       try {
         const res = await fetch(
-          `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_MAPS_API_KEY}`
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+          { headers: { 'Accept-Language': 'bn,en' } }
         );
         const data = await res.json();
-
-        if (data && data.results && data.results.length > 0) {
-          detectedAddress = data.results[0].formatted_address || data.results[0].name;
+        if (data && data.display_name) {
+          detectedAddress = data.display_name;
           document.getElementById('placeDisplay').innerText = `ঠিকানা: ${detectedAddress}`;
         } else {
-          detectedAddress = 'ঠিকানা পাওয়া যায়নি';
+          detectedAddress = 'ঠিকানা পাওয়া যায়নি (ম্যানুয়াল ল্যান্ডমার্ক দিন)';
           document.getElementById('placeDisplay').innerText = detectedAddress;
         }
       } catch (err) {
-        detectedAddress = 'ঠিকানা লোড হতে সমস্যা হয়েছে';
+        detectedAddress = 'ঠিকানা আনা যায়নি — নিচে ল্যান্ডমার্ক লিখুন';
         document.getElementById('placeDisplay').innerText = detectedAddress;
       }
     }
 
-    async function searchOlaPlace() {
+    async function searchPlace() {
       const query = document.getElementById('searchInput').value.trim();
       if (!query) {
         alert('দয়া করে জায়গার নাম লিখুন।');
         return;
       }
 
-      if (OLA_MAPS_API_KEY === 'PASTE_YOUR_FULL_COPIED_OLA_API_KEY_HERE') {
-        alert('প্রথমে কোডে তোমার Ola Maps API Key বসাও।');
-        return;
-      }
-
       document.getElementById('placeDisplay').innerText = `"${query}" খোঁজা হচ্ছে...`;
 
+      if (hasValidOlaKey && !fallbackApplied) {
+        try {
+          const res = await fetch(
+            `https://api.olamaps.io/places/v1/autocomplete?input=${encodeURIComponent(query)}&location=${currentLat},${currentLng}&api_key=${OLA_MAPS_API_KEY}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.predictions && data.predictions.length > 0) {
+              const topMatch = data.predictions[0];
+              if (topMatch.geometry && topMatch.geometry.location) {
+                const lat = topMatch.geometry.location.lat;
+                const lng = topMatch.geometry.location.lng;
+                map.flyTo({ center: [lng, lat], zoom: 16 });
+                marker.setLngLat([lng, lat]);
+                updateLocationInfo(lat, lng, `পাওয়া গেছে: ${topMatch.description}`);
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // ফলব্যাক সার্চ
       try {
         const res = await fetch(
-          `https://api.olamaps.io/places/v1/autocomplete?input=${encodeURIComponent(query)}&location=${currentLat},${currentLng}&api_key=${OLA_MAPS_API_KEY}`
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query + ', India')}&limit=1`,
+          { headers: { 'Accept-Language': 'bn,en' } }
         );
-        const data = await res.json();
-
-        if (data && data.predictions && data.predictions.length > 0) {
-          const topMatch = data.predictions[0];
-          if (topMatch.geometry && topMatch.geometry.location) {
-            const lat = topMatch.geometry.location.lat;
-            const lng = topMatch.geometry.location.lng;
-            map.flyTo({ center: [lng, lat], zoom: 16 });
-            marker.setLngLat([lng, lat]);
-            updateLocationInfo(lat, lng, `পাওয়া গেছে: ${topMatch.description}`);
-          } else {
-            alert('জায়গার কোঅর্ডিনেট পাওয়া যায়নি।');
-          }
+        const results = await res.json();
+        if (results && results.length > 0) {
+          const lat = parseFloat(results[0].lat);
+          const lng = parseFloat(results[0].lon);
+          map.flyTo({ center: [lng, lat], zoom: 16 });
+          marker.setLngLat([lng, lat]);
+          updateLocationInfo(lat, lng, `পাওয়া গেছে: ${results[0].display_name}`);
         } else {
           alert('এই নামে কোনো জায়গা পাওয়া যায়নি।');
-          reverseGeocodeOla(currentLat, currentLng);
+          reverseGeocodeLocation(currentLat, currentLng);
         }
       } catch (err) {
-        alert('সার্চ করতে সমস্যা হয়েছে। API Key বা ইন্টারনেট পরীক্ষা করো।');
+        alert('সার্চ করতে সমস্যা হয়েছে।');
+        reverseGeocodeLocation(currentLat, currentLng);
       }
     }
 
@@ -434,13 +502,13 @@
       updateLocationInfo(e.lngLat.lat, e.lngLat.lng, 'ম্যাপে ট্যাপ করে 3D পিন বসানো হয়েছে');
     });
 
-    function locateUser() {
+    function locateUser(showAlertOnError = true) {
       if (!navigator.geolocation) {
-        alert('ব্রাউজারে GPS সাপোর্ট করছে না।');
+        if (showAlertOnError) alert('ব্রাউজারে GPS সাপোর্ট করছে না।');
         return;
       }
 
-      document.getElementById('statusDisplay').innerText = 'GPS লোকেশন যাচাই করা হচ্ছে...';
+      document.getElementById('statusDisplay').innerText = 'GPS লোকেশন পারমিশন ও সিগন্যাল যাচাই হচ্ছে...';
 
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -452,8 +520,17 @@
           marker.setLngLat([lng, lat]);
           updateLocationInfo(lat, lng, `GPS নির্ভুলতা: প্রায় ${acc} মিটার`);
         },
-        () => {
-          alert('ফোনের GPS চালু করো এবং লোকেশন পারমিশন দাও।');
+        (err) => {
+          let msg = 'GPS লোকেশন পাওয়া যায়নি। ';
+          if (err.code === 1) {
+            msg += 'ব্রাউজার সেটিংস থেকে এই সাইটের Location পারমিশন Allow করুন।';
+          } else if (err.code === 2) {
+            msg += 'ফোনের Location/GPS চালু করুন।';
+          } else {
+            msg += 'সময় শেষ হয়েছে, আবার চেষ্টা করুন।';
+          }
+          document.getElementById('statusDisplay').innerText = msg;
+          if (showAlertOnError) alert(msg);
         },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
@@ -474,6 +551,8 @@
     }
 
     updateLocationInfo(currentLat, currentLng);
+    // পেজ খুললেই একবার লোকেশন পারমিশন অনুরোধ করবে
+    setTimeout(() => locateUser(false), 700);
   </script>
 </body>
 </html>
