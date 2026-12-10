@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>MAP RK — Labpur</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-:root{--blue:#1764d8;--ink:#17243a;--muted:#657287}*{box-sizing:border-box}html,body,#map{height:100%;width:100%;margin:0;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}#map{background:#e9edf1}
-.top{position:absolute;z-index:1100;top:8px;left:8px;right:8px;max-width:620px;margin:auto;background:#fff;border-radius:15px;padding:10px 11px;box-shadow:0 3px 15px #0002}.brand{font-weight:850;font-size:17px;color:var(--ink)}.sub{font-size:11px;color:var(--muted);margin:0 0 8px}.searchrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}.searchrow input{min-width:0;width:100%;border:1px solid #d8dee8;border-radius:9px;padding:10px 9px;font-size:13px;outline:none;background:#fff;color:var(--ink)}.searchrow input:focus{border-color:var(--blue)}button{font-family:inherit;cursor:pointer}.searchrow button{border:0;border-radius:9px;background:var(--blue);color:white;padding:0 13px;font-size:13px;font-weight:750}.searchrow button:disabled{opacity:.6}.tools{display:flex;gap:7px;margin-top:8px}.toolbtn{border:1px solid #dbe2ec;background:#f8fafc;color:#24344b;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700}.toolbtn.active{background:#eaf2ff;border-color:#9dbcf2;color:#1255b8}.status{font-size:11px;color:#536176;margin-top:7px;min-height:15px;line-height:1.35}.locate{position:absolute;z-index:1050;left:12px;bottom:22px;border:0;background:#fff;color:#18304f;border-radius:12px;padding:11px 13px;box-shadow:0 2px 12px #0003;font-weight:750;font-size:13px}.locate:disabled{opacity:.65}.result{position:absolute;z-index:1050;left:8px;right:8px;bottom:70px;max-width:620px;margin:auto;background:#fff;border-radius:13px;padding:10px 13px;box-shadow:0 2px 12px #0002;display:none;color:var(--ink)}.result strong{font-size:14px;line-height:1.5;display:block}.result small{display:block;color:var(--muted);font-size:11px;margin-top:3px;line-height:1.4}.village-label{white-space:normal!important;max-width:138px;text-align:center;font-size:9px;font-weight:650;line-height:1.08;letter-spacing:.05px;color:#315b3b;text-shadow:-1px -1px 2px #fff,1px -1px 2px #fff,-1px 1px 2px #fff,1px 1px 2px #fff,0 0 5px #fff;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;pointer-events:none}.village-label.label-neighborhood{color:#7445a5}.village-label.label-basti{color:#a45b20}.village-label.label-other{color:#2364a6}.village-label.label-town{color:#9b3e53}.leaflet-tooltip.village-label{background:transparent!important;border:0!important;box-shadow:none!important}.leaflet-tooltip.village-label:before{display:none}.leaflet-control-attribution{font-size:9px!important}.leaflet-control-layers{display:none!important}.leaflet-bottom.leaflet-right{bottom:0}.leaflet-routing-line{stroke-linecap:round}.vehicle-icon{width:18px;height:18px;border-radius:50%;background:#1677ff;border:3px solid #fff;box-shadow:0 1px 7px #174b91aa;position:relative}.vehicle-icon:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}.route-car{display:none}.poi-label{white-space:nowrap;font-size:11px;font-weight:600;color:#17243a;text-shadow:-1px -1px 2px #fff,1px 1px 2px #fff,0 0 4px #fff;pointer-events:none}.poi-dot{width:7px;height:7px;border:1px solid #fff;border-radius:50%;background:#2878df;box-shadow:0 1px 4px #0008}.pin-start,.pin-end{width:18px;height:18px;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 5px #0006;position:relative}.pin-start{background:#159b65}.pin-end{background:#e53935}.pin-start:after,.pin-end:after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;left:4px;top:4px}
-@media(max-width:440px){.searchrow{grid-template-columns:1fr 1fr}.searchrow button{grid-column:1/-1;padding:9px}.top{padding:9px}.village-label{font-size:9px}.locate{bottom:16px}.result{bottom:70px;max-height:92px;overflow:auto}}
+:root{--blue:#1764d8;--ink:#17243a;--muted:#657287}*{box-sizing:border-box}html,body,#map{height:100%;width:100%;margin:0;font-family:"Noto Sans Bengali",sans-serif}#map{background:#e9edf1}
+.top{position:absolute;z-index:1100;top:8px;left:8px;right:8px;max-width:620px;margin:auto;background:#fff;border-radius:15px;padding:10px 11px;box-shadow:0 3px 15px #0002}.brand{font-weight:850;font-size:17px;color:var(--ink)}.sub{font-size:11px;color:var(--muted);margin:0 0 8px}.searchrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}.searchrow input{min-width:0;width:100%;border:1px solid #d8dee8;border-radius:9px;padding:10px 9px;font-size:13px;outline:none;background:#fff;color:var(--ink)}.searchrow input:focus{border-color:var(--blue)}button{font-family:inherit;cursor:pointer}.searchrow button{border:0;border-radius:9px;background:var(--blue);color:white;padding:0 13px;font-size:13px;font-weight:750}.searchrow button:disabled{opacity:.6}.tools{display:flex;gap:7px;margin-top:8px}.toolbtn{border:1px solid #dbe2ec;background:#f8fafc;color:#24344b;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:700}.toolbtn.active{background:#eaf2ff;border-color:#9dbcf2;color:#1255b8}.status{font-size:11px;color:#536176;margin-top:7px;min-height:15px;line-height:1.35}.locate{position:absolute;z-index:1050;left:12px;bottom:22px;border:0;background:#fff;color:#18304f;border-radius:12px;padding:11px 13px;box-shadow:0 2px 12px #0003;font-weight:750;font-size:13px}.locate:disabled{opacity:.65}.result{position:absolute;z-index:1050;left:8px;right:8px;bottom:70px;max-width:620px;margin:auto;background:#fff;border-radius:13px;padding:10px 13px;box-shadow:0 2px 12px #0002;display:none;color:var(--ink)}.result strong{font-size:14px;line-height:1.5;display:block}.result small{display:block;color:var(--muted);font-size:11px;margin-top:3px;line-height:1.4}.village-label{white-space:normal!important;max-width:150px;text-align:center;font-family:"Noto Sans Bengali",sans-serif;font-size:10px;font-weight:800;line-height:1.15;letter-spacing:0;color:#111!important;-webkit-text-stroke:.18px #111;text-shadow:-1.4px -1.4px 2px #fff,1.4px -1.4px 2px #fff,-1.4px 1.4px 2px #fff,1.4px 1.4px 2px #fff,0 0 5px #fff;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;pointer-events:none}.leaflet-tooltip.village-label{background:transparent!important;border:0!important;box-shadow:none!important}.leaflet-tooltip.village-label:before{display:none}.leaflet-control-attribution{font-size:9px!important}.leaflet-control-layers{display:none!important}.leaflet-bottom.leaflet-right{bottom:0}.leaflet-routing-line{stroke-linecap:round}.vehicle-icon{width:18px;height:18px;border-radius:50%;background:#1677ff;border:3px solid #fff;box-shadow:0 1px 7px #174b91aa;position:relative}.vehicle-icon:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}.route-car{display:none}.poi-label{white-space:nowrap;font-size:11px;font-weight:600;color:#17243a;text-shadow:-1px -1px 2px #fff,1px 1px 2px #fff,0 0 4px #fff;pointer-events:none}.poi-dot{width:7px;height:7px;border:1px solid #fff;border-radius:50%;background:#2878df;box-shadow:0 1px 4px #0008}.pin-start,.pin-end{width:22px;height:22px;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 7px #0009;position:relative}.pin-start{background:#159b65}.pin-end{background:#e53935}.pin-start:after,.pin-end:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;left:5.5px;top:5.5px}
+@media(max-width:440px){.searchrow{grid-template-columns:1fr 1fr}.searchrow button{grid-column:1/-1;padding:9px}.top{padding:9px}.locate{bottom:16px}.result{bottom:70px;max-height:120px;overflow:auto}}
 </style></head>
 <body>
 <div id="map"></div>
@@ -37,13 +37,14 @@ function setBase(which){activeBase=which;[street,satellite,satRoads,satPlaces].f
 document.getElementById('streetBtn').onclick=()=>setBase('street');document.getElementById('satBtn').onclick=()=>setBase('sat');
 function updateLabelVisibility(){
  const z=map.getZoom();
- if(z>=12){
+ // Keep only village/para labels; hide them until the user zooms in closely.
+ if(z>=14){
   if(!map.hasLayer(villageLayer))villageLayer.addTo(map);
   villageLayer.eachLayer(m=>{
    const t=m.getTooltip();if(!t)return;
    const el=t.getElement();
-   t.setOpacity(z>=15?1:(z>=13?.9:.72));
-   if(el){const n=(m.options._labelLength||0);el.style.fontSize=(z>=15?(n>22?'8px':n>14?'8.5px':'9.5px'):(n>22?'7.5px':n>14?'8px':'8.5px'));el.style.maxWidth=z>=15?'150px':'125px'}
+   t.setOpacity(z>=16?1:(z>=15?.92:.82));
+   if(el){const n=m.options._labelLength||0;el.style.fontSize=z>=16?(n>24?'8px':n>15?'9px':'10px'):(n>24?'7.5px':n>15?'8.5px':'9px');el.style.maxWidth=z>=16?'155px':'125px'}
   });
  }else if(map.hasLayer(villageLayer))map.removeLayer(villageLayer);
 }
@@ -51,11 +52,13 @@ function addVillageLabels(rows){
  villageLayer.clearLayers();villages=rows;
  for(const v of rows){
   if(!v.village_name||v.latitude==null||v.longitude==null)continue;
-  const type=['village','neighborhood','basti','town','other'].includes(String(v.locality_type||'').toLowerCase())?String(v.locality_type).toLowerCase():'village';
+  const type=String(v.locality_type||'village').toLowerCase();
+  // Do not clutter the map with shops, offices, schools or other POI records.
+  if(!['village','neighborhood','basti'].includes(type))continue;
   const name=String(v.village_name);
   const m=L.circleMarker([+v.latitude,+v.longitude],{radius:2,weight:0,opacity:0,fillOpacity:0,interactive:true});
   m.options._labelLength=name.length;
-  m.bindTooltip(esc(name),{permanent:true,direction:'center',className:'village-label label-'+type,opacity:1});
+  m.bindTooltip(esc(name),{permanent:true,direction:'center',className:'village-label',opacity:1});
   m.bindPopup('<b>'+esc(name)+'</b><br><small>লাভপুর · MAP RK</small>');
   m.addTo(villageLayer);
  }
@@ -63,7 +66,7 @@ function addVillageLabels(rows){
 }
 map.on('zoomend',updateLabelVisibility);
 function queuePOILoad(){clearTimeout(poiTimer);poiTimer=setTimeout(loadNearbyPOIs,650)}
-map.on('moveend',queuePOILoad);map.on('zoomend',queuePOILoad);
+// Nearby all-POI labels are intentionally disabled; only village/para names are shown.
 async function loadNearbyPOIs(){
  if(map.getZoom()<15){poiLayer.clearLayers();return}
  const b=map.getBounds(),south=Math.max(B.s,b.getSouth()),west=Math.max(B.w,b.getWest()),north=Math.min(B.n,b.getNorth()),east=Math.min(B.e,b.getEast());
@@ -121,11 +124,39 @@ async function findPlace(q){
  }catch(e){if(e.message.includes('পাওয়া যায়নি'))throw e;throw Error('জায়গা খোঁজার সার্ভার এখন সাড়া দিচ্ছে না। ইন্টারনেট চালু আছে কি না দেখে আবার চেষ্টা করুন।')}
 }
 async function snapToRoad(p,maxDistance=250){const u='https://router.project-osrm.org/nearest/v1/driving/'+p.lon+','+p.lat+'?number=1';const r=await fetch(u);if(!r.ok)throw Error('রাস্তার নেটওয়ার্ক পাওয়া যাচ্ছে না');const d=await r.json();if(d.code!=='Ok'||!d.waypoints?.length)throw Error('এই জায়গার কাছাকাছি ম্যাপে গাড়ির রাস্তা নেই');const wp=d.waypoints[0],snapDistance=Number(wp.distance||0);if(snapDistance>maxDistance)throw Error('আপনার দেওয়া অবস্থান থেকে রাস্তা '+Math.round(snapDistance)+' মিটার দূরে। ভুল রাস্তা দেখানোর বদলে রুট বন্ধ রাখা হয়েছে।');return {lat:wp.location[1],lon:wp.location[0],name:p.name,snapDistance}}
-function markerIcon(cls){return L.divIcon({className:'',html:'<div class="'+cls+'"></div>',iconSize:[18,22],iconAnchor:[9,20]})}
+function markerIcon(cls){return L.divIcon({className:'',html:'<div class="'+cls+'"></div>',iconSize:[22,26],iconAnchor:[11,24]})}
+function placeDestinationPin(p,open=false){const m=L.marker([p.lat,p.lon],{icon:markerIcon('pin-end'),zIndexOffset:2000,keyboard:false}).bindPopup('<b>গন্তব্য</b><br>'+esc(p.name||'নির্বাচিত স্থান'));m.addTo(pins);if(open)m.openPopup();return m}
 function vehicleIcon(){return L.divIcon({className:'',html:'<div class="vehicle-icon"></div>',iconSize:[18,18],iconAnchor:[9,9]})}
 function stopRouteAnimation(){if(routeAnimationFrame)cancelAnimationFrame(routeAnimationFrame);routeAnimationFrame=null;if(routeCar){map.removeLayer(routeCar);routeCar=null}}
 function animateRouteVehicle(){stopRouteAnimation(); /* no decorative moving vehicle */}
-async function drawRoute(p1,p2){status.textContent='নিকটতম রাস্তা মিলিয়ে রুট তৈরি হচ্ছে…';const isGPS=p1.name==='আপনার অবস্থান';const [s,e]=await Promise.all([snapToRoad(p1,isGPS?Math.max(100,Math.min(180,(p1.accuracy||50)*1.5)):300),snapToRoad(p2,350)]);const u='https://router.project-osrm.org/route/v1/driving/'+s.lon+','+s.lat+';'+e.lon+','+e.lat+'?overview=full&geometries=geojson&steps=true';const r=await fetch(u);if(!r.ok)throw Error('রুট সার্ভার এখন সাড়া দিচ্ছে না');const d=await r.json();if(d.code!=='Ok'||!d.routes?.length)throw Error('এই দুই জায়গার মধ্যে ম্যাপে গাড়ির রাস্তা পাওয়া যায়নি। অন্য কাছের জায়গার নাম দিয়ে চেষ্টা করুন।');if(route)map.removeLayer(route);stopRouteAnimation();pins.clearLayers();route=L.geoJSON(d.routes[0].geometry,{style:{color:'#1764d8',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(map);const routeLatLngs=route.getLatLngs().flat(Infinity);animateRouteVehicle(routeLatLngs);L.marker([s.lat,s.lon],{icon:markerIcon('pin-start')}).bindPopup('<b>শুরু</b><br>'+esc(p1.name)).addTo(pins);L.marker([p2.lat,p2.lon],{icon:markerIcon('pin-end'),zIndexOffset:900}).bindPopup('<b>গন্তব্য</b><br>'+esc(p2.name)).addTo(pins);map.fitBounds(route.getBounds(),{paddingTopLeft:[30,170],paddingBottomRight:[30,100]});const meters=Math.round(d.routes[0].distance),km=meters/1000,seconds=Math.round(d.routes[0].duration),hours=Math.floor(seconds/3600),mins=Math.max(1,Math.round((seconds%3600)/60));const distanceText=meters<1000?meters.toLocaleString('bn-BD')+' মিটার':km.toFixed(2)+' কিমি ('+meters.toLocaleString('bn-BD')+' মিটার)';const timeText=hours>0?hours.toLocaleString('bn-BD')+' ঘণ্টা '+mins.toLocaleString('bn-BD')+' মিনিট':mins.toLocaleString('bn-BD')+' মিনিট';result.style.display='block';resultMain.textContent=distanceText+' · প্রায় '+timeText;resultSub.textContent=p1.name+' → '+p2.name+' · রাস্তার ভিত্তিতে আনুমানিক দূরত্ব ও সময়';status.textContent='রুট তৈরি হয়েছে · লাল পিন গন্তব্য · নীল লাইন রাস্তার পথ'}
+async function drawRoute(p1,p2){
+ status.textContent='রাস্তার রুট ও দূরত্ব হিসাব করা হচ্ছে…';
+ const isGPS=p1.name==='আপনার অবস্থান';
+ const [s,e]=await Promise.all([
+  snapToRoad(p1,isGPS?Math.max(100,Math.min(180,(p1.accuracy||50)*1.5)):300),
+  snapToRoad(p2,350)
+ ]);
+ const u='https://router.project-osrm.org/route/v1/driving/'+s.lon+','+s.lat+';'+e.lon+','+e.lat+'?overview=full&geometries=geojson&steps=true';
+ const r=await fetch(u);if(!r.ok)throw Error('রুট সার্ভার এখন সাড়া দিচ্ছে না · আবার চেষ্টা করুন');
+ const d=await r.json();if(d.code!=='Ok'||!d.routes?.length)throw Error('এই দুই জায়গার মধ্যে রাস্তার রুট পাওয়া যায়নি · গন্তব্যের লাল পিন রাখা হয়েছে');
+ if(route)map.removeLayer(route);route=null;
+ pins.clearLayers();
+ route=L.geoJSON(d.routes[0].geometry,{style:{color:'#1764d8',weight:5,opacity:.96,lineCap:'round',lineJoin:'round'}}).addTo(map);
+ L.marker([s.lat,s.lon],{icon:markerIcon('pin-start'),zIndexOffset:1500}).bindPopup('<b>শুরু</b><br>'+esc(p1.name)).addTo(pins);
+ placeDestinationPin(p2);
+ map.fitBounds(route.getBounds(),{paddingTopLeft:[30,175],paddingBottomRight:[30,125]});
+ const meters=Math.max(0,Math.round(d.routes[0].distance));
+ const totalMinutes=Math.max(1,Math.round(d.routes[0].duration/60));
+ const hours=Math.floor(totalMinutes/60),mins=totalMinutes%60;
+ const km=(meters/1000).toLocaleString('bn-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const meterText=meters.toLocaleString('bn-BD');
+ const distanceText=km+' কিমি ('+meterText+' মিটার)';
+ const timeText=hours>0?hours.toLocaleString('bn-BD')+' ঘণ্টা '+mins.toLocaleString('bn-BD')+' মিনিট':totalMinutes.toLocaleString('bn-BD')+' মিনিট';
+ resultMain.textContent='দূরত্ব: '+distanceText+' · সময়: প্রায় '+timeText;
+ resultSub.textContent=p1.name+' → '+p2.name+' · গাড়ির রাস্তার ভিত্তিতে আনুমানিক হিসাব';
+ result.style.display='block';
+ status.textContent='রুট তৈরি হয়েছে · লাল পিন গন্তব্য · নীল লাইন রাস্তার পথ';
+}
 let selectedDestination=null,lastRerouteAt=0,lastReroutePoint=null;
 const toInput=document.getElementById('to');
 map.on('click',e=>{
@@ -134,14 +165,13 @@ map.on('click',e=>{
  toInput.value='ম্যাপে নির্বাচিত স্থান';
  if(route){map.removeLayer(route);route=null}
  pins.clearLayers();
- L.marker([p.lat,p.lon],{icon:markerIcon('pin-end'),zIndexOffset:900})
-  .bindPopup('<b>গন্তব্যের পিন</b><br>এই স্থানটি নির্বাচিত হয়েছে').addTo(pins).openPopup();
+ placeDestinationPin(p,true);
  result.style.display='none';
  status.textContent='গন্তব্যের লাল পিন বসানো হয়েছে · এখন “রুট দেখুন” চাপুন';
 });
 toInput.addEventListener('input',()=>{if(toInput.value.trim()!=='ম্যাপে নির্বাচিত স্থান')selectedDestination=null});
 function distanceMeters(a,b){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(b.lat-a.lat),dLon=toRad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
-async function routeSearch(){const a=document.getElementById('from').value.trim(),b=document.getElementById('to').value.trim(),btn=document.getElementById('go');if(!b){status.textContent='কোথায় যাবেন—গন্তব্যের নাম লিখুন।';return}btn.disabled=true;btn.textContent='খোঁজা হচ্ছে…';result.style.display='none';try{const p2=(selectedDestination&&b==='ম্যাপে নির্বাচিত স্থান')?selectedDestination:await findPlace(b);selectedDestination=p2;if(route){map.removeLayer(route);route=null}pins.clearLayers();if(!a||/^(আমার অবস্থান|বর্তমান অবস্থান|my location)$/i.test(a)){if(!lastUserPosition)await requestLocation(true);if(!lastUserPosition)throw Error('আপনার GPS অবস্থান পাওয়া যায়নি। ব্রাউজারে Location permission দিন।');if(lastUserPosition.accuracy>100)throw Error('GPS এখনো নির্ভুল নয় (±'+Math.round(lastUserPosition.accuracy)+' মিটার)। খোলা জায়গায় দাঁড়িয়ে আবার চেষ্টা করুন।');await drawRoute({lat:lastUserPosition.lat,lon:lastUserPosition.lon,accuracy:lastUserPosition.accuracy,name:'আপনার অবস্থান'},p2)}else{const p1=await findPlace(a);await drawRoute(p1,p2)}}catch(e){status.textContent=e.message||'রুট পাওয়া যায়নি'}finally{btn.disabled=false;btn.textContent='রুট দেখুন'}}
+async function routeSearch(){const a=document.getElementById('from').value.trim(),b=document.getElementById('to').value.trim(),btn=document.getElementById('go');if(!b){status.textContent='কোথায় যাবেন—গন্তব্যের নাম লিখুন।';return}btn.disabled=true;btn.textContent='খোঁজা হচ্ছে…';result.style.display='none';try{const p2=(selectedDestination&&b==='ম্যাপে নির্বাচিত স্থান')?selectedDestination:await findPlace(b);selectedDestination=p2;if(route){map.removeLayer(route);route=null}pins.clearLayers();placeDestinationPin(p2,true);if(!a||/^(আমার অবস্থান|বর্তমান অবস্থান|my location)$/i.test(a)){if(!lastUserPosition)await requestLocation(true);if(!lastUserPosition)throw Error('আপনার GPS অবস্থান পাওয়া যায়নি। ব্রাউজারে Location permission দিন।');if(lastUserPosition.accuracy>100)throw Error('GPS এখনো নির্ভুল নয় (±'+Math.round(lastUserPosition.accuracy)+' মিটার)। খোলা জায়গায় দাঁড়িয়ে আবার চেষ্টা করুন।');await drawRoute({lat:lastUserPosition.lat,lon:lastUserPosition.lon,accuracy:lastUserPosition.accuracy,name:'আপনার অবস্থান'},p2)}else{const p1=await findPlace(a);await drawRoute(p1,p2)}}catch(e){const msg=e.message||'রুট পাওয়া যায়নি';status.textContent=msg;resultMain.textContent='রুট তৈরি করা যায়নি';resultSub.textContent=msg+' · গন্তব্যের লাল পিন ম্যাপে রাখা হয়েছে';result.style.display='block'}finally{btn.disabled=false;btn.textContent='রুট দেখুন'}}
 document.getElementById('go').addEventListener('click',routeSearch);for(const id of ['from','to'])document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')routeSearch()});
 async function updateLiveRoute(){if(!selectedDestination||document.getElementById('from').value.trim())return;const now=Date.now(),p=lastUserPosition;if(!p)return;if(now-lastRerouteAt<12000|| (lastReroutePoint&&distanceMeters(lastReroutePoint,p)<45))return;lastRerouteAt=now;lastReroutePoint={...p};try{await drawRoute({lat:p.lat,lon:p.lon,accuracy:p.accuracy,name:'আপনার অবস্থান'},selectedDestination)}catch(e){status.textContent='আপনার অবস্থান আপডেট হয়েছে · লাইভ রুট আপডেট হচ্ছে না'}}
 function showMyLocation(pos,center=false){
